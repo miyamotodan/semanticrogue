@@ -1,0 +1,25 @@
+# Mostri candidati per ogni stanza: appartengono a una fazione ammessa dal bioma
+# della stanza e il loro livello richiesto non supera il pericolo dichiarato.
+# Primo mattone della Fase 5 (selezione da candidati): la compatibilità non è
+# codice, è una query sul grafo.
+# Risponde a: "quali mostri potrei plausibilmente collocare in questa stanza?"
+#
+# Nota: i candidati sono individuati per proprietà (belongsToFaction,
+# minPlayerLevel, spawnWeight) e non con `?m a sr:Monster`, che senza reasoning
+# RDFS non matcherebbe i boss (hanno solo `a sr:Boss`).
+PREFIX sr:   <http://example.org/semantic-roguelike#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?stanza ?pericolo ?candidato ?livello ?peso ?giaPresente
+WHERE {
+  ?stanza a sr:Room ;
+          sr:locatedInBiome ?bioma ;
+          sr:dangerLevel ?pericolo .
+  ?bioma sr:allowsFaction ?fazione .
+  ?candidato sr:belongsToFaction ?fazione ;
+             sr:minPlayerLevel ?livello ;
+             sr:spawnWeight ?peso .
+  FILTER(?livello <= ?pericolo)
+  BIND(EXISTS { ?stanza sr:hostsMonster ?candidato } AS ?giaPresente)
+}
+ORDER BY ?stanza ?livello ?candidato

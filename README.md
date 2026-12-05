@@ -52,7 +52,7 @@ I tre livelli di `sh:severity` hanno ruoli distinti:
 | Livello | Significato | Esempi |
 |---|---|---|
 | `Violation` | il mondo è ingiocabile | stanza senza bioma, chiave orfana, ciclo lock-key, nessuna quest principale |
-| `Warning` | il mondo è sbilanciato | curva di pericolo che cala in profondità, oggetto rarissimo al primo piano, mostro troppo forte per la sua stanza |
+| `Warning` | il mondo è sbilanciato o incoerente | curva di pericolo che cala in profondità, oggetto rarissimo al primo piano, mostro troppo forte per la sua stanza, mostro di una fazione che il bioma non ammette |
 | `Info` | convenzioni di authoring | manca `rdfs:label` o `rdfs:comment` in italiano o inglese |
 
 Per default solo `Violation` blocca: `Warning` e `Info` vengono stampati senza far fallire la validazione, così guidano l'authoring senza rompere la pipeline. Per alzare il rigore:
@@ -90,6 +90,7 @@ Query disponibili:
 | `04-lock-key-chain.rq` | dove ottengo la chiave che apre questo portale? |
 | `05-quests.rq` | quali missioni esistono e cosa premiano? |
 | `06-items-by-rarity.rq` | quali oggetti esistono, di che tipo e quanto rari? |
+| `07-monster-candidates.rq` | quali mostri potrei plausibilmente collocare in questa stanza? |
 
 ### Eseguire i test
 
@@ -99,7 +100,7 @@ python -m pytest -v              # con dettaglio per test
 python -m pytest tests/test_validation.py::test_authored_dataset_conforms -v   # un solo test
 ```
 
-La suite (103 test) verifica che i file Turtle si carichino, che il dataset authored sia conforme alle shape e pulito a tutti i livelli di severity, che ogni query restituisca risultati, che ognuno dei casi rotti in `tests/invalid/` venga intercettato dalla shape giusta **con la severity attesa** (inclusi mondi con zero o due stanze iniziali, zero o due quest principali, un `questTier` illegale, una quest che premia la chiave d'accesso alla propria stanza obiettivo, e i quattro casi di qualità non bloccanti), gli exit code di `tools.validate` ai tre livelli, il motore (`tools/engine.py`), la validazione runtime su stati rotti ad arte, la CLI `tools.play` (incluso il resume di un salvataggio non conforme, exit 3), la mappa (`tools.map`, fog-of-war incluso) e run end-to-end vincenti/perdenti.
+La suite (130 test) verifica che i file Turtle si carichino, che il dataset authored sia conforme alle shape e pulito a tutti i livelli di severity, che ogni query restituisca risultati, che ognuno dei casi rotti in `tests/invalid/` venga intercettato dalla shape giusta **con la severity attesa** (inclusi mondi con zero o due stanze iniziali, zero o due quest principali, un `questTier` illegale, una quest che premia la chiave d'accesso alla propria stanza obiettivo, segreti senza luogo o senza tesoro, e i cinque casi di qualità non bloccanti), gli exit code di `tools.validate` ai tre livelli, il motore (`tools/engine.py`, scoperta dei segreti inclusa), la validazione runtime su stati rotti ad arte (fra cui un oggetto da un segreto non scoperto), la CLI `tools.play` (`esamina`, `aiuto`, esiti delle azioni, descrizione delle stanze nuove, resume di un salvataggio non conforme con exit 3), la mappa (`tools.map`, fog-of-war incluso) e run end-to-end vincenti/perdenti.
 
 ### Giocare una run
 
@@ -124,10 +125,16 @@ Comandi di gioco (a runtime, uno per turno):
 | `apri <portale>` | apre un portale nella stanza corrente, se la chiave richiesta è in inventario |
 | `combatti [mostro]` | affronta un mostro nella stanza corrente (il nome è opzionale se ce n'è uno solo) |
 | `parla <npc>` | parla con un NPC nella stanza corrente, attiva le quest che offre |
+| `esamina [cosa]` | senza argomento osserva la stanza e ne scopre i segreti; con argomento descrive un mostro, un NPC, un portale, un oggetto in inventario o un segreto già trovato |
 | `valida` | esegue subito la validazione SHACL runtime e mostra il report |
 | `stato` | mostra posizione, inventario e stato di tutte le quest |
 | `mappa` | scrive/aggiorna la mappa Mermaid della partita in `mappa.md` accanto al salvataggio |
+| `aiuto` | mostra l'elenco dei comandi con sintassi ed esempi |
 | `esci` | esce; la run resta salvata sul file corrente |
+
+Ogni azione dice cosa è cambiato nel grafo: chi è stato sconfitto, cosa è entrato in inventario, quale quest è avanzata.
+
+**Esplorazione.** Entrando in una stanza per la prima volta la CLI ne stampa bioma, pericolo e prosa; alle rivisitazioni solo il nome. `esamina` è un'azione libera e non consuma turni, ma quando rivela un segreto diventa una transizione come le altre: viene validata e salvata. I segreti non ancora scoperti non sono nominabili — si trovano solo esaminando il luogo. La prosa di gioco viene da `sr:flavorText`, con fallback su `rdfs:comment`.
 
 Gli argomenti dei comandi accettano il nome locale (`ossuary02`) o la label italiana (`Ossario 02`), case-insensitive. Basta anche un prefisso, purché identifichi un solo bersaglio: dalla Sala 08 `vai cri` va alla Cripta 07, ma `vai c` è ambiguo (Cappella, Cavità, Cripta) e viene rifiutato con l'elenco delle alternative. Un match esatto ha comunque la precedenza sul prefisso. La run termina da sola in vittoria (quest principale completata, cioè quella con `sr:questTier "main"`) o sconfitta (giocatore morto): completare una quest secondaria non chiude la partita.
 
@@ -135,7 +142,7 @@ Exit code: `0` fine run/uscita normale · `2` errore di configurazione o salvata
 
 Configurazione in `config.toml` (versionato, alla radice del repo): `[validation] mode` = `"turn"` (valida dopo ogni transizione, default) o `"on-demand"` (solo col comando `valida`); `[combat] player_success` = probabilità di vittoria del player in `[0, 1]` (default `1.0`); `[map] auto` = se `true`, riscrive `mappa.md` accanto al salvataggio dopo ogni azione riuscita (default `false`); `seed` (top-level, opzionale) per run riproducibili.
 
-Le query in `queries/runtime/` (`available-moves.rq`, `openable-portals.rq`, `monsters-here.rq`, `npcs-here.rq`, `quest-status.rq`) sono usate dal motore (`tools/engine.py`) e richiedono il runtime graph di una partita in corso: non sono raccolte da `tools.query --all` né documentate nella tabella query sopra.
+Le query in `queries/runtime/` (`available-moves.rq`, `openable-portals.rq`, `monsters-here.rq`, `npcs-here.rq`, `quest-status.rq`, `secrets-here.rq`) sono usate dal motore (`tools/engine.py`) e richiedono il runtime graph di una partita in corso: non sono raccolte da `tools.query --all` né documentate nella tabella query sopra.
 
 ### Esportare la mappa del dungeon
 

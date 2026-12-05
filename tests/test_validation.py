@@ -72,6 +72,10 @@ BROKEN_CASES = [
     ("monster-level-over-danger.ttl", EX.calmRoom,
      ("shape", SR.MonsterLevelFitsRoomShape), SH.Warning),
     ("rare-item-too-shallow.ttl", EX.godSword, ("shape", SR.RarityDepthShape), SH.Warning),
+    ("biome-faction-mismatch.ttl", EX.wrongRoom,
+     ("shape", SR.BiomeFactionCompatibilityShape), SH.Warning),
+    ("secret-nowhere.ttl", EX.lostSecret, ("path", SR.secretInRoom), SH.Violation),
+    ("secret-reveals-nothing.ttl", EX.emptySecret, ("path", SR.revealsItem), SH.Violation),
 ]
 
 

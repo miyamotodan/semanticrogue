@@ -1,8 +1,10 @@
 """Caricamento dei grafi del progetto: Model (ontologia), Content (dataset), Validation (shape)."""
 from pathlib import Path
 
-from rdflib import Graph, URIRef
+from rdflib import Graph, Namespace, URIRef
 from rdflib.namespace import RDFS
+
+SR = Namespace("http://example.org/semantic-roguelike#")
 
 ROOT = Path(__file__).resolve().parent.parent
 ONTOLOGY = ROOT / "ontology" / "rogue.ttl"
@@ -42,3 +44,18 @@ def label_it(graph: Graph, node: URIRef) -> str:
         if getattr(lbl, "language", None) == "it":
             return str(lbl)
     return local_name(node)
+
+
+def prose_it(graph: Graph, node: URIRef) -> str:
+    """Prosa di gioco italiana di una risorsa: sr:flavorText, con fallback su rdfs:comment.
+
+    Separa la narrazione (flavorText, per chi gioca) dalla documentazione del
+    modello (rdfs:comment, per chi legge l'ontologia): dove il flavorText manca
+    il commento è comunque diegetico nella quasi totalità del dataset.
+    Stringa vuota se la risorsa non ha né l'una né l'altro.
+    """
+    for predicate in (SR.flavorText, RDFS.comment):
+        for value in graph.objects(node, predicate):
+            if getattr(value, "language", None) == "it":
+                return str(value)
+    return ""

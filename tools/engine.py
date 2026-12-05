@@ -105,6 +105,35 @@ class Engine:
         self.state.add((PLAYER, SR.isAlive, Literal(False)))
         return False
 
+    def secrets_here(self, discovered: bool) -> list[URIRef]:
+        """Segreti della stanza corrente, già scoperti o ancora da scoprire.
+
+        I non scoperti vengono dalla query runtime; per quelli già trovati basta
+        un test di appartenenza sul grafo, senza una seconda query.
+        """
+        if not discovered:
+            return sorted({row.segreto for row in self.run_query("secrets-here.rq")}, key=str)
+        room = self.current_room()
+        return sorted((secret for secret in self.state.subjects(SR.discovered, Literal(True))
+                       if (secret, SR.secretInRoom, room) in self.world), key=str)
+
+    def discover_secrets(self) -> list[tuple[URIRef, list[URIRef]]]:
+        """Scopre tutti i segreti non ancora trovati nella stanza corrente.
+
+        Marca sr:discovered true e mette in inventario gli oggetti rivelati — la
+        terza provenienza lecita di sr:ItemProvenanceShape. Ritorna la lista
+        (segreto, oggetti rivelati); vuota se qui non c'era nulla da trovare,
+        che non è un errore: esaminare è un'azione libera e sempre ammessa.
+        """
+        found = []
+        for secret in self.secrets_here(discovered=False):
+            self.state.add((secret, SR.discovered, Literal(True)))
+            items = sorted(self.world.objects(secret, SR.revealsItem), key=str)
+            for item in items:
+                self.state.add((PLAYER, SR.hasItem, item))
+            found.append((secret, items))
+        return found
+
     def talk_to(self, npc: URIRef) -> list[URIRef]:
         """Parla con un NPC nella stanza corrente: attiva le sue quest non ancora accettate."""
         offers = [row.quest for row in self.run_query("npcs-here.rq") if row.npc == npc]

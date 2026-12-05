@@ -1,3 +1,76 @@
+# Todo — Blocco A (P2 bioma/fazione) + Blocco B (CLI narrativa)
+
+Nota di studio: `docs/notes/09-esplorazione-e-segreti.md`
+
+- [x] A1: `sr:allowsFaction` nell'ontologia
+- [x] A2: fazioni ammesse dai due biomi nel dataset
+- [x] A3: `sr:BiomeFactionCompatibilityShape` (Warning)
+- [x] A4: caso rotto bioma/fazione + riga in `BROKEN_CASES`
+- [x] A5: verifica che i Warning nuovi non rompano i micro-mondi esistenti
+- [x] A6: `queries/07-monster-candidates.rq`, primo mattone della Fase 5
+- [x] B1: `sr:Secret`, `sr:secretInRoom`, `sr:revealsItem`, `sr:flavorText`
+- [x] B2: `sr:discovered` nell'ontologia runtime
+- [x] B3: `sr:SecretShape`, bilingue sui segreti, `OrphanKey` e `RequiredKey` estese
+- [x] B4: `sr:DiscoveredFlagShape` e terza provenienza in `ItemProvenanceShape`
+- [x] B5: tre segreti, due oggetti nuovi, flavorText per le stanze "meta"
+- [x] B6: `queries/runtime/secrets-here.rq`
+- [x] B7: `prose_it()` in `tools/common.py`
+- [x] B8: `secrets_here()` e `discover_secrets()` nell'Engine
+- [x] B9: esiti espliciti, descrizione delle stanze, `esamina`, `aiuto`
+- [x] B10: test (validation, engine, runtime, CLI)
+- [x] B11: documentazione
+
+## Review (2026-12-05)
+
+**Blocco A.** `sr:Biome` passa da etichetta a nodo con proprietà. La stessa
+tripla `sr:allowsFaction` viene letta da due lati: diagnostico (la shape segnala
+un mostro in un bioma che non ammette la sua fazione) e generativo (la query dei
+candidati). È il meccanismo su cui si regge la Fase 5.
+
+**Blocco B.** La CLI dice ora cosa cambia nel grafo a ogni azione, descrive le
+stanze al primo ingresso e permette di esaminare luoghi, creature e oggetti.
+I segreti sono nodi del grafo con uno stato di scoperta runtime.
+
+Suite da 104 a **130 test**. Dataset pulito a tutti i livelli di severity.
+
+### Decisioni motivate
+
+- **Severity `Warning` per bioma/fazione**: il mondo resta giocabile, si rompe
+  solo la coerenza tematica. E un `Violation` impedirebbe a un generatore di
+  produrre un mondo imperfetto e poi migliorarlo — serve una funzione di
+  qualità, non un cancello.
+- **Target dal lato giusto**: la shape ha come focus la stanza, non il mostro.
+  Tecnicamente perché navigando `sr:hostsMonster` si raggiungono i boss senza
+  reasoning RDFS; semanticamente perché è la stanza che l'autore deve correggere.
+- **`esamina` senza argomento osserva la stanza**: è il gesto più frequente.
+  È azione libera, ma diventa transizione (validata e salvata) quando scopre.
+- **Un segreto non scoperto non è nominabile**: comparirebbe nei messaggi di
+  ambiguità di `pick()`, rivelandosi senza essere trovato.
+- **Esiti espliciti via diff dello state graph** invece di arricchire le firme
+  dell'Engine: intercetta anche i guadagni indiretti, come la ricompensa di una
+  quest che si completa parlando con un NPC — prima del tutto silenziosa.
+- **`sr:flavorText` con fallback su `rdfs:comment`**: 37 commenti su 41 erano
+  già diegetici, solo 4 parlavano di run e progressione. Nessuna riscrittura
+  di massa.
+- **Shape estese, non aggirate**: `ItemProvenanceShape`, `OrphanKeyShape` e
+  `RequiredKeyMustExistInWorld` hanno acquisito la terza fonte. Verificate in
+  entrambe le direzioni: il caso nuovo diventa conforme e i casi rotti restano
+  rotti.
+
+### Limiti noti
+
+- I segreti sono una terza fonte di oggetti fuori dai vincoli di
+  rarità/profondità (i tesori attuali hanno rarità 2 e 4, il caso non si dà).
+- `sr:LockKeyCycleShape` non considera i segreti: over-engineering finché nessun
+  segreto rivela una chiave di portale.
+- La compatibilità è per fazione, non per singolo mostro.
+
+### Prossimo passo
+
+Resta l'ontologia degli effetti (armi e incantesimi che *fanno* qualcosa), che
+richiede prima `sr:hitPoints` e un combattimento sottrattivo — e che anticipa
+deliberatamente la Fase 3 di `obiettivo.md`.
+
 # Todo — Blocco F2+F1+P1 (fix prioritari + severity)
 
 Piano: `/home/utente/.claude/plans/nifty-skipping-flamingo.md`

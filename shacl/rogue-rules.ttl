@@ -239,6 +239,34 @@ sr:NPCPlacementShape a sh:NodeShape ;
     sh:description "Each NPC must be located in one and only one valid room of the world."@en ;
   ] .
 
+sr:SecretShape a sh:NodeShape ;
+  sh:targetClass sr:Secret ;
+  rdfs:label "Vincoli del segreto"@it ;
+  rdfs:label "Secret constraints"@en ;
+  rdfs:comment "Shape che impone a ogni segreto di essere nascosto in esattamente una stanza e di rivelare almeno un oggetto: un segreto senza luogo è inscopribile, uno senza tesoro non ripaga l'esplorazione."@it ;
+  rdfs:comment "Shape enforcing that every secret is hidden in exactly one room and reveals at least one item: a placeless secret cannot be found, a treasureless one does not reward exploration."@en ;
+
+  sh:property [
+    sh:path sr:secretInRoom ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class sr:Room ;
+    sh:name "stanza del segreto"@it ;
+    sh:name "secret's room"@en ;
+    sh:description "Ogni segreto deve trovarsi in una e una sola stanza valida, altrimenti non è scopribile."@it ;
+    sh:description "Each secret must be located in one and only one valid room, otherwise it cannot be found."@en ;
+  ] ;
+
+  sh:property [
+    sh:path sr:revealsItem ;
+    sh:minCount 1 ;
+    sh:class sr:Item ;
+    sh:name "oggetti rivelati"@it ;
+    sh:name "revealed items"@en ;
+    sh:description "Ogni segreto deve rivelare almeno un oggetto valido, così da ripagare chi esplora."@it ;
+    sh:description "Each secret must reveal at least one valid item, thereby rewarding exploration."@en ;
+  ] .
+
 sr:BossPlacementShape a sh:NodeShape ;
   sh:targetClass sr:Boss ;
   rdfs:label "Ricompensa del boss"@it ;
@@ -300,8 +328,8 @@ sr:RequiredKeyMustExistInWorld a sh:NodeShape ;
   sh:targetClass sr:Portal ;
   rdfs:label "La chiave richiesta deve esistere nel mondo"@it ;
   rdfs:label "Required key must exist in the world"@en ;
-  rdfs:comment "Shape SPARQL-based che verifica che l'oggetto richiesto da un portale sia almeno ottenibile nel mondo, ad esempio come drop di un mostro."@it ;
-  rdfs:comment "SPARQL-based shape that verifies that the item required by a portal is at least obtainable in the world, for example as a monster drop."@en ;
+  rdfs:comment "Shape SPARQL-based che verifica che l'oggetto richiesto da un portale sia almeno ottenibile nel mondo: drop di un mostro, ricompensa di una quest o rivelazione di un segreto."@it ;
+  rdfs:comment "SPARQL-based shape that verifies that the item required by a portal is at least obtainable in the world: a monster drop, a quest reward, or a secret's revelation."@en ;
   sh:sparql [
     sh:prefixes sr:RogueShapes ;
     sh:message "L'oggetto richiesto dal portale deve essere ottenibile nel mondo di gioco."@it ;
@@ -310,10 +338,11 @@ sr:RequiredKeyMustExistInWorld a sh:NodeShape ;
       SELECT $this
       WHERE {
         $this sr:requiresItem ?k .
-        # Nota: due NOT EXISTS separati invece di NOT EXISTS { A UNION B }:
+        # Nota: più NOT EXISTS separati invece di NOT EXISTS { A UNION B }:
         # logicamente equivalenti, ma il secondo costrutto è valutato male da rdflib.
         FILTER NOT EXISTS { ?monster sr:dropsItem ?k . }
         FILTER NOT EXISTS { ?quest sr:questReward ?k . }
+        FILTER NOT EXISTS { ?secret sr:revealsItem ?k . }
       }
     """ ;
   ] .
@@ -322,17 +351,18 @@ sr:OrphanKeyShape a sh:NodeShape ;
   sh:targetClass sr:KeyItem ;
   rdfs:label "Nessuna chiave orfana"@it ;
   rdfs:label "No orphan keys"@en ;
-  rdfs:comment "Shape SPARQL-based: ogni oggetto chiave deve avere almeno una fonte nel mondo, come drop di un mostro o ricompensa di una quest."@it ;
-  rdfs:comment "SPARQL-based shape: every key item must have at least one source in the world, either as a monster drop or as a quest reward."@en ;
+  rdfs:comment "Shape SPARQL-based: ogni oggetto chiave deve avere almeno una fonte nel mondo, come drop di un mostro, ricompensa di una quest o rivelazione di un segreto."@it ;
+  rdfs:comment "SPARQL-based shape: every key item must have at least one source in the world, either as a monster drop, a quest reward, or a secret's revelation."@en ;
   sh:sparql [
     sh:prefixes sr:RogueShapes ;
-    sh:message "Ogni oggetto chiave deve essere ottenibile: droppato da un mostro o ricompensa di una quest."@it ;
-    sh:message "Every key item must be obtainable: dropped by a monster or rewarded by a quest."@en ;
+    sh:message "Ogni oggetto chiave deve essere ottenibile: droppato da un mostro, ricompensa di una quest o rivelato da un segreto."@it ;
+    sh:message "Every key item must be obtainable: dropped by a monster, rewarded by a quest, or revealed by a secret."@en ;
     sh:select """
       SELECT $this
       WHERE {
         FILTER NOT EXISTS { ?monster sr:dropsItem $this . }
         FILTER NOT EXISTS { ?quest sr:questReward $this . }
+        FILTER NOT EXISTS { ?secret sr:revealsItem $this . }
       }
     """ ;
   ] .
@@ -514,7 +544,7 @@ sr:QuestRewardNotGatingKeyShape a sh:NodeShape ;
 
 sr:BilingualAnnotationShape a sh:NodeShape ;
   sh:targetClass sr:Room, sr:Monster, sr:Item, sr:Quest, sr:NPC, sr:Portal,
-                 sr:Faction, sr:Biome ;
+                 sr:Faction, sr:Biome, sr:Secret ;
   rdfs:label "Annotazioni bilingui obbligatorie"@it ;
   rdfs:label "Mandatory bilingual annotations"@en ;
   rdfs:comment "Rende eseguibile la convenzione di progetto: ogni risorsa di dominio ha etichetta e commento in italiano e in inglese. Le sottoclassi (Boss, Weapon, Consumable, KeyItem) sono coperte per ereditarietà, senza elencarle."@it ;
@@ -589,6 +619,28 @@ sr:MonsterLevelFitsRoomShape a sh:NodeShape ;
               sr:hostsMonster ?value .
         ?value sr:minPlayerLevel ?lvl .
         FILTER(?lvl > ?d)
+      }
+    """ ;
+  ] .
+
+sr:BiomeFactionCompatibilityShape a sh:NodeShape ;
+  sh:targetClass sr:Room ;
+  sh:severity sh:Warning ;
+  rdfs:label "Fazione del mostro compatibile con il bioma"@it ;
+  rdfs:label "Monster faction fits the biome"@en ;
+  rdfs:comment "Shape SPARQL-based: una stanza non dovrebbe ospitare un mostro la cui fazione non è ammessa dal suo bioma. Non è un vincolo strutturale — il mondo resta giocabile — ma di coerenza tematica, quindi Warning. Il target è la stanza, così la query naviga sr:hostsMonster e raggiunge anche i boss senza dipendere dal reasoning RDFS, e il focus node è la risorsa che l'autore deve correggere."@it ;
+  rdfs:comment "SPARQL-based shape: a room should not host a monster whose faction is not allowed by its biome. This is not a structural constraint — the world stays playable — but a thematic-coherence one, hence Warning. The target is the room, so the query walks sr:hostsMonster and reaches bosses too without relying on RDFS reasoning, and the focus node is the resource the author must fix."@en ;
+  sh:sparql [
+    sh:prefixes sr:RogueShapes ;
+    sh:message "La stanza ospita un mostro di una fazione che il suo bioma non ammette: incoerenza tematica."@it ;
+    sh:message "The room hosts a monster of a faction its biome does not allow: thematic inconsistency."@en ;
+    sh:select """
+      SELECT $this ?value
+      WHERE {
+        $this sr:locatedInBiome ?bioma ;
+              sr:hostsMonster ?value .
+        ?value sr:belongsToFaction ?fazione .
+        FILTER NOT EXISTS { ?bioma sr:allowsFaction ?fazione . }
       }
     """ ;
   ] .

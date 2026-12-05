@@ -44,9 +44,24 @@ def broken_visited_not_boolean():
     return state, EX.crypt07, ("path", SR.visited)
 
 
+def broken_item_from_undiscovered_secret():
+    state = new_state(WORLD)
+    # Il Turibolo esiste nel mondo come tesoro della Lastra Incrinata, ma il
+    # segreto non è stato scoperto: la terza provenienza è un vincolo, non un buco.
+    state.add((PLAYER, SR.hasItem, EX.gildedCenser))
+    return state, PLAYER, ("shape", SR.ItemProvenanceShape)
+
+
+def broken_discovered_not_boolean():
+    state = new_state(WORLD)
+    state.add((EX.crackedSlab, SR.discovered, Literal("si")))  # deve essere boolean
+    return state, EX.crackedSlab, ("path", SR.discovered)
+
+
 BROKEN_STATES = [broken_two_rooms, broken_quest_status_value,
                  broken_open_portal_without_key, broken_item_from_living_monster,
-                 broken_visited_not_boolean]
+                 broken_visited_not_boolean, broken_item_from_undiscovered_secret,
+                 broken_discovered_not_boolean]
 
 
 @pytest.mark.parametrize("builder", BROKEN_STATES, ids=lambda b: b.__name__)
@@ -58,3 +73,12 @@ def test_broken_state_triggers_expected_shape(builder):
     matching = [r for r in results.subjects(SH.focusNode, focus)
                 if (r, prop, value) in results]
     assert matching, f"attesa violazione {value} su {focus}; report:\n{text}"
+
+
+def test_state_with_discovered_secret_conforms():
+    """Il tesoro di un segreto scoperto è una provenienza lecita: lo stato è conforme."""
+    state = new_state(WORLD)
+    state.add((EX.crackedSlab, SR.discovered, Literal(True)))
+    state.add((PLAYER, SR.hasItem, EX.gildedCenser))
+    conforms, _, text = validate_runtime(WORLD, state)
+    assert conforms, f"la terza provenienza deve essere accettata:\n{text}"

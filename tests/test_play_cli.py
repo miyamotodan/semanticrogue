@@ -189,3 +189,127 @@ def test_auto_map_writes_map_at_turn_zero(tmp_path):
     assert result.returncode == 0, result.stderr
     content = (tmp_path / "mappa.md").read_text(encoding="utf-8")
     assert "🧝 Ingresso delle Catacombe" in content  # player nella stanza iniziale
+
+
+def test_aiuto_lists_commands(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["aiuto", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "esamina [cosa]" in result.stdout
+    assert "vai <stanza>" in result.stdout
+
+
+def test_unknown_command_points_to_aiuto(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["pippo", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "aiuto" in result.stdout
+
+
+def test_start_room_is_described_at_turn_zero(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "La volta è franata" in result.stdout   # flavorText dell'ingresso
+    assert "Catacombe" in result.stdout             # bioma
+
+
+def test_new_room_is_described_only_once(tmp_path):
+    """La prosa esce al primo ingresso, non alle rivisitazioni."""
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["vai ossario", "vai ingresso", "vai ossario", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("Deposito di ossa antiche") == 1
+    assert result.stdout.count("Ossario 02") > 1    # il nome invece si ripete
+
+
+def test_esamina_without_argument_describes_current_room(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["esamina", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "pericolo 1" in result.stdout
+
+
+def test_esamina_monster_shows_faction_and_level(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["vai ossario", "esamina ratto", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "Corte dei Morti" in result.stdout
+    assert "Livello consigliato" in result.stdout
+
+
+def test_esamina_inventory_item_shows_rarity(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new", "--seed", "7"],
+                     ["vai ossario", "combatti", "esamina spada", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "Rarità" in result.stdout
+
+
+def test_esamina_unknown_target_is_rejected(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["esamina drago", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "nessun bersaglio" in result.stdout.lower()
+
+
+def test_esamina_discovers_secret_and_persists(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["vai ossario", "esamina", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "Nicchia Murata" in result.stdout
+    assert "Ciondolo d'Osso" in result.stdout
+    # La scoperta è una transizione: validata e scritta nel salvataggio.
+    g = Graph()
+    g.parse(save, format="turtle")
+    assert "discovered" in g.serialize(format="turtle")
+
+
+def test_esamina_twice_does_not_rediscover(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["vai ossario", "esamina", "esamina", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("Scoperta:") == 1
+
+
+def test_discovered_secret_is_examinable_by_name(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["vai ossario", "esamina", "esamina nicchia", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("Le ossa accatastate") == 2  # alla scoperta e al riesame
+
+
+def test_undiscovered_secret_is_not_examinable_by_name(tmp_path):
+    """Un segreto non trovato non si nomina: comparirebbe nei messaggi di pick()."""
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new"], ["vai ossario", "esamina nicchia", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "nessun bersaglio" in result.stdout.lower()
+    assert "Nicchia Murata" not in result.stdout
+
+
+def test_combat_reports_defeated_monster_and_loot(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new", "--seed", "7"], ["vai ossario", "combatti", "esci"], save)
+    assert result.returncode == 0, result.stderr
+    assert "Hai sconfitto Ratto delle Cripte" in result.stdout
+    assert "Ottenuto: Spada Arrugginita" in result.stdout
+
+
+def test_opening_portal_reports_unlocked_room(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new", "--seed", "7"], [
+        "vai ossario", "combatti", "vai crypt07", "combatti", "apri sealedGate", "esci",
+    ], save)
+    assert result.returncode == 0, result.stderr
+    assert "Santuario 01" in result.stdout
+
+
+def test_quest_completion_is_announced(tmp_path):
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new", "--seed", "7"], [
+        "parla graveHermit", "vai ossario", "combatti", "vai crypt07", "combatti",
+        "apri sealedGate", "vai Santuario 01", "combatti", "esci",
+    ], save)
+    assert result.returncode == 0, result.stderr
+    assert "Quest completata: Recupera la Reliquia" in result.stdout

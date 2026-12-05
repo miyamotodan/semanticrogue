@@ -6,8 +6,8 @@
 sr:RuntimeOntology a owl:Ontology ;
   rdfs:label "Ontologia runtime del Roguelike Semantico"@it ;
   rdfs:label "Semantic Roguelike runtime ontology"@en ;
-  rdfs:comment "Vocabolario minimo per lo stato di partita: giocatore, posizione, inventario, vita, aperture e stato delle quest. Convenzione: assenza di tripla = stato di default (mostro vivo, portale chiuso, quest non accettata)."@it ;
-  rdfs:comment "Minimal vocabulary for the game state: player, position, inventory, life, openings, and quest status. Convention: absence of a triple = default state (monster alive, portal closed, quest not accepted)."@en .
+  rdfs:comment "Vocabolario minimo per lo stato di partita: giocatore, posizione, inventario, vita, aperture, visite, segreti scoperti e stato delle quest. Convenzione: assenza di tripla = stato di default (mostro vivo, portale chiuso, stanza non visitata, segreto non scoperto, quest non accettata)."@it ;
+  rdfs:comment "Minimal vocabulary for the game state: player, position, inventory, life, openings, visits, discovered secrets, and quest status. Convention: absence of a triple = default state (monster alive, portal closed, room unvisited, secret undiscovered, quest not accepted)."@en .
 
 sr:Player a owl:Class ;
   rdfs:label "Giocatore"@it ;
@@ -28,8 +28,8 @@ sr:hasItem a owl:ObjectProperty ;
   rdfs:range sr:Item ;
   rdfs:label "possiede oggetto"@it ;
   rdfs:label "has item"@en ;
-  rdfs:comment "Oggetto presente nell'inventario del giocatore, ottenuto come drop di un mostro sconfitto o ricompensa di una quest completata."@it ;
-  rdfs:comment "Item in the player's inventory, obtained as a defeated monster's drop or a completed quest's reward."@en .
+  rdfs:comment "Oggetto presente nell'inventario del giocatore, ottenuto come drop di un mostro sconfitto, ricompensa di una quest completata o rivelazione di un segreto scoperto."@it ;
+  rdfs:comment "Item in the player's inventory, obtained as a defeated monster's drop, a completed quest's reward, or the revelation of a discovered secret."@en .
 
 sr:isAlive a owl:DatatypeProperty ;
   rdfs:range xsd:boolean ;
@@ -53,6 +53,14 @@ sr:visited a owl:DatatypeProperty ;
   rdfs:label "has been visited"@en ;
   rdfs:comment "Vero per una stanza in cui il giocatore è già entrato nella run corrente; si scrive solo alla prima visita, l'assenza della tripla significa non ancora visitata."@it ;
   rdfs:comment "True for a room the player has already entered in the current run; written only on the first visit, absence of the triple means not yet visited."@en .
+
+sr:discovered a owl:DatatypeProperty ;
+  rdfs:domain sr:Secret ;
+  rdfs:range xsd:boolean ;
+  rdfs:label "è stato scoperto"@it ;
+  rdfs:label "has been discovered"@en ;
+  rdfs:comment "Vero per un segreto che il giocatore ha già trovato nella run corrente; si scrive solo alla scoperta, l'assenza della tripla significa non ancora scoperto."@it ;
+  rdfs:comment "True for a secret the player has already found in the current run; written only on discovery, absence of the triple means not yet discovered."@en .
 
 sr:questStatus a owl:DatatypeProperty ;
   rdfs:domain sr:Quest ;

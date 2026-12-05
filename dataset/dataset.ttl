@@ -379,3 +379,89 @@ ex:sanctum01 sr:connectedTo ex:boneBridge04 .
 
 ex:graveHermit sr:npcInRoom ex:entrance01 .
 ex:ashPriest sr:npcInRoom ex:chapel03 .
+
+### P2 — compatibilità bioma/fazione
+#
+# Quali fazioni abitano quale bioma: la coerenza tematica diventa un fatto del
+# grafo, interrogabile da queries/07-monster-candidates.rq e validata da
+# sr:BiomeFactionCompatibilityShape. La Fazione del Giocatore è ammessa in
+# entrambi i biomi: è astratta e non ha mostri, ma dichiararla mantiene il
+# vincolo corretto se un alleato venisse collocato in una stanza.
+
+ex:catacomb sr:allowsFaction ex:deadCourt, ex:playerFaction .
+ex:fungalCaves sr:allowsFaction ex:sporeMind, ex:playerFaction .
+
+### Blocco B — segreti ed esplorazione
+#
+# Ogni segreto è nascosto in una stanza e rivela un oggetto quando il giocatore
+# esamina il luogo. La scoperta è stato di partita (sr:discovered nel grafo
+# runtime), non contenuto: il segreto esiste nel mondo authored, l'averlo
+# trovato appartiene alla singola run.
+
+ex:crackedSlab a sr:Secret ;
+  rdfs:label "Lastra Incrinata"@it ;
+  rdfs:label "Cracked Slab"@en ;
+  rdfs:comment "Segreto della Cripta 07: una lastra tombale fessurata che cede alla pressione, nascondendo l'offertorio di un sepolto dimenticato."@it ;
+  rdfs:comment "Secret of Crypt 07: a cracked tombstone that yields to pressure, hiding the offering of a forgotten burial."@en ;
+  sr:flavorText "Una crepa sottile corre lungo la lastra più bassa. Premendo, il coperchio ruota con uno schiocco secco e scopre una cavità asciutta."@it ;
+  sr:flavorText "A thin crack runs along the lowest slab. Under pressure the lid pivots with a dry snap, baring a dry hollow."@en ;
+  sr:secretInRoom ex:crypt07 ;
+  sr:revealsItem ex:gildedCenser .
+
+ex:gildedCenser a sr:Item ;
+  rdfs:label "Turibolo Dorato"@it ;
+  rdfs:label "Gilded Censer"@en ;
+  rdfs:comment "Incensiere funerario d'oro sottile, sepolto come offerta e mai bruciato."@it ;
+  rdfs:comment "Funerary censer of thin gold, buried as an offering and never burned."@en ;
+  sr:flavorText "L'oro è intatto, l'incenso dentro è ancora secco e profumato. Vale più di quanto peserà nelle tue mani."@it ;
+  sr:flavorText "The gold is untouched, the incense inside still dry and fragrant. It is worth more than it will weigh in your hands."@en ;
+  sr:rarity 4 .
+
+ex:boneCache a sr:Secret ;
+  rdfs:label "Nicchia Murata"@it ;
+  rdfs:label "Walled Niche"@en ;
+  rdfs:comment "Segreto dell'Ossario 02: una nicchia richiusa in fretta dietro una pila di femori, con dentro la scorta di un saccheggiatore mai tornato."@it ;
+  rdfs:comment "Secret of Ossuary 02: a niche hastily sealed behind a stack of femurs, holding the stash of a looter who never came back."@en ;
+  sr:flavorText "Le ossa accatastate in quest'angolo sono troppo ordinate per essere cadute lì. Dietro, la malta si sbriciola al tocco."@it ;
+  sr:flavorText "The bones piled in this corner are too tidy to have fallen there. Behind them the mortar crumbles at a touch."@en ;
+  sr:secretInRoom ex:ossuary02 ;
+  sr:revealsItem ex:boneCharm .
+
+ex:boneCharm a sr:Item ;
+  rdfs:label "Ciondolo d'Osso"@it ;
+  rdfs:label "Bone Charm"@en ;
+  rdfs:comment "Amuleto scaramantico intagliato da un saccheggiatore per non essere notato dai morti."@it ;
+  rdfs:comment "Luck charm carved by a looter to go unnoticed by the dead."@en ;
+  sr:flavorText "Una falange incisa con segni che non sono una lingua. Chi l'ha fatto non credeva ai morti, ma si copriva comunque."@it ;
+  sr:flavorText "A finger bone scored with marks that are not a language. Whoever made it did not believe in the dead, yet hedged anyway."@en ;
+  sr:rarity 2 .
+
+# Riusa ex:healingMoss, che è anche il drop di ex:sporeCrawler: un oggetto può
+# avere più provenienze lecite, e la shape di provenienza le accetta entrambe.
+ex:sporePocket a sr:Secret ;
+  rdfs:label "Sacca di Spore"@it ;
+  rdfs:label "Spore Pocket"@en ;
+  rdfs:comment "Segreto della Cavità Fungina: una vescica di micelio gonfia che, aperta, libera un grumo di muschio concentrato."@it ;
+  rdfs:comment "Secret of the Fungal Hollow: a swollen mycelium bladder that, once opened, releases a clot of concentrated moss."@en ;
+  sr:flavorText "Una protuberanza pallida pulsa piano sotto il micelio della parete. Al tatto è tesa, piena, e cede con un sospiro umido."@it ;
+  sr:flavorText "A pale swelling pulses slowly beneath the wall's mycelium. It feels taut, full, and gives way with a damp sigh."@en ;
+  sr:secretInRoom ex:fungalHollow01 ;
+  sr:revealsItem ex:healingMoss .
+
+### Blocco B — prosa di gioco per le stanze il cui commento è di design
+#
+# Le altre risorse ricadono sul fallback rdfs:comment, che nella quasi totalità
+# del dataset è già diegetico. Qui il commento parla di run e progressione,
+# quindi serve una prosa dedicata.
+
+ex:entrance01 sr:flavorText "La volta è franata su un lato e la luce del giorno entra obliqua, polverosa. Verso il basso, i gradini scompaiono nel buio asciutto dell'ossario."@it ;
+  sr:flavorText "The vault has collapsed on one side and daylight slants in, dusty. Downward, the steps vanish into the dry dark of the ossuary."@en .
+
+ex:crypt07 sr:flavorText "Nicchie scavate nella pietra umida, svuotate da tempo. Il pavimento è lastricato di coperchi tombali, e uno di essi non combacia con gli altri."@it ;
+  sr:flavorText "Niches carved into damp stone, long since emptied. The floor is paved with tomb lids, and one of them does not match the rest."@en .
+
+ex:hall08 sr:flavorText "Un corridoio lungo e sonoro, dove ogni passo torna indietro due volte. Le pareti sono incise di nomi che nessuno legge più."@it ;
+  sr:flavorText "A long, resonant corridor where every step returns twice. The walls are scored with names no one reads any more."@en .
+
+ex:sanctum01 sr:flavorText "L'aria qui è ferma e sa di cera spenta. Al centro, un altare basso regge il segno di qualcosa che è stato portato via."@it ;
+  sr:flavorText "The air here is still and smells of dead wax. At the centre, a low altar bears the mark of something carried away."@en .

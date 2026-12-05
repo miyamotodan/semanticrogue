@@ -1,0 +1,33 @@
+# Caso rotto: una stanza ospita un mostro di una fazione che il suo bioma non
+# ammette (viola sr:BiomeFactionCompatibilityShape, severity sh:Warning:
+# segnala, non blocca).
+#
+# Il mostro è deliberatamente un sr:Boss: dimostra che navigare per proprietà
+# (sr:hostsMonster, sr:belongsToFaction) raggiunge le sottoclassi di sr:Monster
+# senza dipendere dal reasoning RDFS, che nelle query SPARQL non è attivo.
+@prefix sr:   <http://example.org/semantic-roguelike#> .
+@prefix ex:   <http://example.org/id/> .
+
+ex:boneBiome a sr:Biome ;
+  sr:allowsFaction ex:boneFaction .
+
+ex:boneFaction a sr:Faction .
+ex:fungusFaction a sr:Faction .
+
+ex:wrongRoom a sr:Room ;
+  sr:isStartRoom true ;
+  sr:locatedInBiome ex:boneBiome ;
+  sr:dangerLevel 3 ;
+  sr:floorIndex 1 ;
+  sr:hostsMonster ex:misplacedBoss .
+
+# minPlayerLevel 2 <= dangerLevel 3 e rarity 3 < 7: non scattano le altre shape
+# di qualità. Il boss ha un bottino, altrimenti scatterebbe BossPlacementShape.
+ex:misplacedBoss a sr:Boss ;
+  sr:belongsToFaction ex:fungusFaction ;
+  sr:dropsItem ex:plainTrophy ;
+  sr:spawnWeight 1 ;
+  sr:minPlayerLevel 2 .
+
+ex:plainTrophy a sr:Item ;
+  sr:rarity 3 .

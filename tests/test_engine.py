@@ -184,3 +184,36 @@ def test_talk_to_completes_quest_already_satisfied(eng):
     assert (EX.endTheCourt, SR.questStatus, Literal("completed")) in eng.state
     assert (PLAYER, SR.hasItem, EX.relicOfDawn) in eng.state          # reward di endTheCourt
     assert eng.outcome() == "victory"  # endTheCourt è la quest principale
+
+
+def test_secrets_here_lists_undiscovered_secret(eng):
+    eng.state.set((PLAYER, SR.currentRoom, EX.crypt07))
+    assert eng.secrets_here(discovered=False) == [EX.crackedSlab]
+    assert eng.secrets_here(discovered=True) == []
+
+
+def test_discover_secrets_marks_flag_and_fills_inventory(eng):
+    eng.state.set((PLAYER, SR.currentRoom, EX.crypt07))
+    assert eng.discover_secrets() == [(EX.crackedSlab, [EX.gildedCenser])]
+    assert (EX.crackedSlab, SR.discovered, Literal(True)) in eng.state
+    assert (PLAYER, SR.hasItem, EX.gildedCenser) in eng.state
+    assert eng.secrets_here(discovered=True) == [EX.crackedSlab]
+
+
+def test_discover_secrets_is_idempotent(eng):
+    eng.state.set((PLAYER, SR.currentRoom, EX.crypt07))
+    eng.discover_secrets()
+    assert eng.discover_secrets() == []  # niente più da trovare qui
+    assert len(list(eng.state.objects(EX.crackedSlab, SR.discovered))) == 1
+
+
+def test_discover_secrets_without_secrets_returns_empty(eng):
+    # L'ingresso non nasconde nulla: esaminare è un'azione libera, non un errore.
+    assert eng.discover_secrets() == []
+
+
+def test_discover_secrets_only_affects_current_room(eng):
+    eng.state.set((PLAYER, SR.currentRoom, EX.crypt07))
+    eng.discover_secrets()
+    assert (EX.boneCache, SR.discovered, Literal(True)) not in eng.state
+    assert (PLAYER, SR.hasItem, EX.boneCharm) not in eng.state

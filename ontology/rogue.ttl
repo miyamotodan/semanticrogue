@@ -88,6 +88,12 @@ sr:Portal a owl:Class ;
   rdfs:comment "Elemento di transizione o blocco che collega aree e può richiedere condizioni o oggetti per consentire il passaggio."@it ;
   rdfs:comment "Transition or gating element that connects areas and may require conditions or items to allow passage."@en .
 
+sr:Secret a owl:Class ;
+  rdfs:label "Segreto"@it ;
+  rdfs:label "Secret"@en ;
+  rdfs:comment "Elemento nascosto di una stanza — una lastra incrinata, una nicchia murata — che esaminando il luogo si può scoprire e che rivela uno o più oggetti. La scoperta è stato di partita, non contenuto: il segreto esiste nel mondo authored, l'averlo trovato sta nel grafo runtime."@it ;
+  rdfs:comment "Hidden element of a room — a cracked slab, a walled niche — that can be found by examining the place and that reveals one or more items. Discovery is game state, not content: the secret exists in the authored world, having found it lives in the runtime graph."@en .
+
 sr:Weapon owl:disjointWith sr:Consumable .
 sr:Room owl:disjointWith sr:Monster .
 sr:Quest owl:disjointWith sr:Item .
@@ -141,6 +147,14 @@ sr:enemyOf a owl:ObjectProperty ;
   rdfs:comment "Esprime una relazione di ostilità tra due fazioni."@it ;
   rdfs:comment "Expresses a hostile relationship between two factions."@en .
 
+sr:allowsFaction a owl:ObjectProperty ;
+  rdfs:domain sr:Biome ;
+  rdfs:range sr:Faction ;
+  rdfs:label "ammette la fazione"@it ;
+  rdfs:label "allows faction"@en ;
+  rdfs:comment "Dichiara quali fazioni possono abitare un bioma: rende la compatibilità tematica un fatto del grafo, interrogabile per scegliere i mostri candidati di una stanza."@it ;
+  rdfs:comment "Declares which factions may inhabit a biome: it makes thematic compatibility a fact of the graph, queryable to pick a room's candidate monsters."@en .
+
 sr:offersQuest a owl:ObjectProperty ;
   rdfs:domain sr:NPC ;
   rdfs:range sr:Quest ;
@@ -188,6 +202,22 @@ sr:questReward a owl:ObjectProperty ;
   rdfs:label "has reward"@en ;
   rdfs:comment "Specifica l’oggetto dato come ricompensa per il completamento della quest."@it ;
   rdfs:comment "Specifies the item granted as a reward for completing the quest."@en .
+
+sr:secretInRoom a owl:ObjectProperty ;
+  rdfs:domain sr:Secret ;
+  rdfs:range sr:Room ;
+  rdfs:label "è nascosto nella stanza"@it ;
+  rdfs:label "hidden in room"@en ;
+  rdfs:comment "Indica la stanza in cui il segreto è nascosto e in cui, esaminando il luogo, si può scoprirlo."@it ;
+  rdfs:comment "Indicates the room where the secret is hidden and in which examining the place can reveal it."@en .
+
+sr:revealsItem a owl:ObjectProperty ;
+  rdfs:domain sr:Secret ;
+  rdfs:range sr:Item ;
+  rdfs:label "rivela oggetto"@it ;
+  rdfs:label "reveals item"@en ;
+  rdfs:comment "Collega un segreto agli oggetti che entrano in inventario quando viene scoperto: è la terza provenienza lecita di un oggetto, accanto al bottino di un mostro e alla ricompensa di una quest."@it ;
+  rdfs:comment "Links a secret to the items that enter the inventory when it is discovered: this is the third legitimate provenance of an item, alongside monster loot and quest rewards."@en .
 
 sr:npcInRoom a owl:ObjectProperty ;
   rdfs:domain sr:NPC ;
@@ -246,6 +276,13 @@ sr:minPlayerLevel a owl:DatatypeProperty ;
   rdfs:label "minimum player level"@en ;
   rdfs:comment "Livello minimo consigliato o richiesto del giocatore per incontrare in modo appropriato quel mostro."@it ;
   rdfs:comment "Recommended or required minimum player level for the player to encounter that monster appropriately."@en .
+
+sr:flavorText a owl:DatatypeProperty ;
+  rdfs:range xsd:string ;
+  rdfs:label "testo d'atmosfera"@it ;
+  rdfs:label "flavor text"@en ;
+  rdfs:comment "Prosa di gioco mostrata al giocatore quando esamina la risorsa. Separa la narrazione dalla documentazione del modello: rdfs:comment descrive la risorsa a chi legge l'ontologia, sr:flavorText la racconta a chi gioca. In assenza, la CLI ricade su rdfs:comment. Nessun dominio rigido: vale per stanze, mostri, oggetti, NPC, portali e segreti."@it ;
+  rdfs:comment "In-game prose shown to the player when examining the resource. It separates narration from model documentation: rdfs:comment describes the resource to whoever reads the ontology, sr:flavorText tells it to whoever plays. When absent, the CLI falls back to rdfs:comment. No strict domain: it applies to rooms, monsters, items, NPCs, portals, and secrets."@en .
 
 sr:questTier a owl:DatatypeProperty ;
   rdfs:domain sr:Quest ;

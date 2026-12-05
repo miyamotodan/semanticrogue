@@ -66,11 +66,11 @@ Il piano completo (fasi, milestone, cosa NON fare ancora) è in `obiettivo.md` �
 
 ## Struttura
 
-- `ontology/rogue.ttl` — ontologia OWL del contenuto: classi (`sr:Room`, `sr:Monster`/`sr:Boss`, `sr:Item` con sottoclassi `Weapon`/`Consumable`/`KeyItem`, `sr:Faction`, `sr:Quest`, `sr:NPC`, `sr:Portal`, `sr:Biome`), object property e datatype property.
-- `ontology/runtime.ttl` — ontologia OWL dello stato di partita: `sr:Player`, `sr:currentRoom`, `sr:hasItem`, `sr:isAlive`, `sr:isOpen`, `sr:questStatus`. Convenzione: assenza di tripla = stato di default.
+- `ontology/rogue.ttl` — ontologia OWL del contenuto: classi (`sr:Room`, `sr:Monster`/`sr:Boss`, `sr:Item` con sottoclassi `Weapon`/`Consumable`/`KeyItem`, `sr:Faction`, `sr:Quest`, `sr:NPC`, `sr:Portal`, `sr:Biome`, `sr:Secret`), object property (fra cui `sr:allowsFaction` sul bioma e `sr:secretInRoom`/`sr:revealsItem` sui segreti) e datatype property (fra cui `sr:questTier` e `sr:flavorText`).
+- `ontology/runtime.ttl` — ontologia OWL dello stato di partita: `sr:Player`, `sr:currentRoom`, `sr:hasItem`, `sr:isAlive`, `sr:isOpen`, `sr:visited`, `sr:discovered`, `sr:questStatus`. Convenzione: assenza di tripla = stato di default.
 - `dataset/dataset.ttl` — mondo authored a mano (istanze nel namespace `ex:`).
-- `shacl/rogue-rules.ttl` — shape SHACL del contenuto, sia property shape classiche sia SPARQL-based (es. stanze con `dangerLevel >= 6` devono ospitare un mostro; chiavi orfane, stanze irraggiungibili, cicli lock-key, unicità della quest principale). In coda, i **vincoli di qualità** non bloccanti: `sh:Warning` per il bilanciamento (danger curve, rarità/profondità, livello del mostro vs pericolo della stanza) e `sh:Info` per le convenzioni (annotazioni bilingui).
-- `shacl/runtime-rules.ttl` — shape SHACL dello stato di partita (posizione univoca del player, valori ammessi di `questStatus`, portali aperti solo con chiave posseduta, provenienza lecita degli oggetti in inventario).
+- `shacl/rogue-rules.ttl` — shape SHACL del contenuto, sia property shape classiche sia SPARQL-based (es. stanze con `dangerLevel >= 6` devono ospitare un mostro; chiavi orfane, stanze irraggiungibili, cicli lock-key, unicità della quest principale). In coda, i **vincoli di qualità** non bloccanti: `sh:Warning` per il bilanciamento e la coerenza (danger curve, rarità/profondità, livello del mostro vs pericolo della stanza, fazione del mostro vs bioma) e `sh:Info` per le convenzioni (annotazioni bilingui).
+- `shacl/runtime-rules.ttl` — shape SHACL dello stato di partita (posizione univoca del player, valori ammessi di `questStatus`, portali aperti solo con chiave posseduta, provenienza lecita degli oggetti in inventario: tre fonti, bottino di un mostro sconfitto, ricompensa di una quest completata, tesoro di un segreto scoperto).
 - `queries/*.rq` — query SPARQL di lettura, autonome (dichiarano i propri PREFIX).
 - `queries/runtime/*.rq` — query usate dal motore (`tools/engine.py`) sul grafo di una partita in corso; non raccolte da `tools.query --all`.
 - `tools/` — CLI Python: `common.py` (caricamento grafi, `load_runtime_world`), `validate.py`, `query.py`, `config.py` (lettura `config.toml`), `engine.py` (motore: stato iniziale, transizioni, validazione runtime), `play.py` (CLI del simulatore).
@@ -83,7 +83,7 @@ Ambiente: `python -m venv .venv` poi `.venv/Scripts/python -m pip install -r req
 
 - Validare il mondo: `.venv/Scripts/python -m tools.validate` (exit 0 nessun problema al livello richiesto, 1 problemi al livello richiesto o superiore, 2 errore parsing; `--data FILE.ttl` per dataset alternativi; `--min-severity violation|warning|info` per la soglia di blocco, default `violation`: Warning e Info segnalano senza bloccare)
 - Eseguire una query: `.venv/Scripts/python -m tools.query queries/01-rooms-overview.rq` (oppure `--all`)
-- Giocare una run: `.venv/Scripts/python -m tools.play --new` (comandi: vai, apri, combatti, parla, valida, stato, esci; config in `config.toml`; exit 3 = violazione runtime)
+- Giocare una run: `.venv/Scripts/python -m tools.play --new` (comandi: vai, apri, combatti, parla, esamina, valida, stato, mappa, aiuto, esci; config in `config.toml`; exit 3 = violazione runtime)
 - Tutti i test: `.venv/Scripts/python -m pytest`
 - Un solo test: `.venv/Scripts/python -m pytest tests/test_validation.py::test_authored_dataset_conforms -v`
 
@@ -103,6 +103,7 @@ Attenzione: nelle query SPARQL non c'è reasoning RDFS, quindi `?m a sr:Monster`
 
 - **Namespace**: `sr:` = `http://example.org/semantic-roguelike#` per il vocabolario (ontologia e shape); `ex:` = `http://example.org/id/` per le istanze del dataset. Non definire istanze in `sr:` né termini di vocabolario in `ex:`.
 - **Annotazioni bilingui obbligatorie**: ogni risorsa (classi, proprietà, shape, istanze) ha `rdfs:label` e `rdfs:comment` sia `@it` sia `@en`. Le shape SHACL hanno anche `sh:name`, `sh:description` e `sh:message` bilingui.
+- **Narrazione separata dalla documentazione**: `rdfs:comment` descrive la risorsa a chi legge l'ontologia, `sr:flavorText` la racconta a chi gioca ed è ciò che la CLI stampa con `esamina` (con fallback su `rdfs:comment` quando manca). Non mettere prosa di gioco nei commenti né spiegazioni di design nel flavorText.
 - Le shape SPARQL-based usano `sh:sparql` con `sh:select` e `$this`; i prefissi usati nelle query devono essere dichiarati nel file.
 - Quando si aggiunge una classe o proprietà all'ontologia, valutare se serve una shape SHACL corrispondente: ogni vincolo di design del gioco dovrebbe diventare un vincolo eseguibile.
 - Quando si estende il dataset, verificare che le nuove istanze soddisfino le shape esistenti (es. ogni `sr:Room` richiede esattamente un bioma, un `dangerLevel` 1–10 e un `floorIndex`; ogni `sr:Item` richiede una `rarity` 1–10).

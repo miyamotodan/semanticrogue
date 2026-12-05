@@ -49,6 +49,23 @@ sr:VisitedFlagShape a sh:NodeShape ;
     sh:description "A room's visited flag, when present, is a single boolean."@en ;
   ] .
 
+sr:DiscoveredFlagShape a sh:NodeShape ;
+  sh:targetClass sr:Secret ;
+  rdfs:label "Flag di segreto scoperto"@it ;
+  rdfs:label "Discovered-secret flag"@en ;
+  rdfs:comment "Shape che impone che il flag di scoperta di un segreto, se presente, sia un singolo valore booleano."@it ;
+  rdfs:comment "Shape enforcing that a secret's discovery flag, when present, is a single boolean value."@en ;
+
+  sh:property [
+    sh:path sr:discovered ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:boolean ;
+    sh:name "flag di scoperta"@it ;
+    sh:name "discovery flag"@en ;
+    sh:description "Il flag di scoperta di un segreto, se presente, è un unico booleano."@it ;
+    sh:description "A secret's discovery flag, when present, is a single boolean."@en ;
+  ] .
+
 sr:QuestStatusValueShape a sh:NodeShape ;
   sh:targetClass sr:Quest ;
   rdfs:label "Valori ammessi dello stato quest"@it ;
@@ -90,20 +107,21 @@ sr:ItemProvenanceShape a sh:NodeShape ;
   sh:targetClass sr:Player ;
   rdfs:label "Provenienza degli oggetti in inventario"@it ;
   rdfs:label "Inventory item provenance"@en ;
-  rdfs:comment "Shape SPARQL-based: ogni oggetto in inventario deve avere una provenienza lecita — drop di un mostro sconfitto o ricompensa di una quest completata."@it ;
-  rdfs:comment "SPARQL-based shape: every inventory item must have a legitimate provenance — a defeated monster's drop or a completed quest's reward."@en ;
+  rdfs:comment "Shape SPARQL-based: ogni oggetto in inventario deve avere una provenienza lecita — drop di un mostro sconfitto, ricompensa di una quest completata o rivelazione di un segreto scoperto. Nota di design: ogni alternativa richiede che l'evento che la giustifica sia registrato nello state graph (isAlive false, questStatus \"completed\", discovered true), non che la relazione esista nel contenuto."@it ;
+  rdfs:comment "SPARQL-based shape: every inventory item must have a legitimate provenance — a defeated monster's drop, a completed quest's reward, or a discovered secret's revelation. Design note: each alternative requires the justifying event to be recorded in the state graph (isAlive false, questStatus \"completed\", discovered true), not merely the relation to exist in the content."@en ;
   sh:sparql [
     sh:prefixes sr:RuntimeShapes ;
-    sh:message "Oggetto in inventario senza provenienza lecita (nessun mostro sconfitto lo droppa, nessuna quest completata lo premia)."@it ;
-    sh:message "Inventory item with no legitimate provenance (no defeated monster drops it, no completed quest rewards it)."@en ;
+    sh:message "Oggetto in inventario senza provenienza lecita (nessun mostro sconfitto lo droppa, nessuna quest completata lo premia, nessun segreto scoperto lo rivela)."@it ;
+    sh:message "Inventory item with no legitimate provenance (no defeated monster drops it, no completed quest rewards it, no discovered secret reveals it)."@en ;
     sh:select """
       SELECT $this ?value
       WHERE {
         $this sr:hasItem ?value .
-        # Nota: due NOT EXISTS separati invece di NOT EXISTS { A UNION B }:
+        # Nota: più NOT EXISTS separati invece di NOT EXISTS { A UNION B }:
         # logicamente equivalenti, ma il secondo costrutto è valutato male da rdflib.
         FILTER NOT EXISTS { ?m sr:dropsItem ?value . ?m sr:isAlive false . }
         FILTER NOT EXISTS { ?q sr:questReward ?value ; sr:questStatus "completed" . }
+        FILTER NOT EXISTS { ?s sr:revealsItem ?value ; sr:discovered true . }
       }
     """ ;
   ] .
