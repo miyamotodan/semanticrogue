@@ -1,0 +1,28 @@
+# Caso rotto: una stanza tranquilla (pericolo 1) ospita un mostro che richiede
+# livello 9 (viola sr:MonsterLevelFitsRoomShape, severity sh:Warning).
+#
+# Il mostro è deliberatamente un sr:Boss: dimostra che navigare per proprietà
+# (sr:hostsMonster) raggiunge le sottoclassi di sr:Monster senza dipendere dal
+# reasoning RDFS, che nelle query SPARQL non è attivo.
+@prefix sr:   <http://example.org/semantic-roguelike#> .
+@prefix ex:   <http://example.org/id/> .
+
+ex:testBiome a sr:Biome .
+ex:testFaction a sr:Faction .
+
+ex:calmRoom a sr:Room ;
+  sr:isStartRoom true ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 1 ;
+  sr:floorIndex 1 ;
+  sr:hostsMonster ex:overTuned .
+
+# Il boss ha un bottino, altrimenti scatterebbe anche sr:BossPlacementShape.
+ex:overTuned a sr:Boss ;
+  sr:belongsToFaction ex:testFaction ;
+  sr:dropsItem ex:plainTrophy ;
+  sr:spawnWeight 1 ;
+  sr:minPlayerLevel 9 .
+
+ex:plainTrophy a sr:Item ;
+  sr:rarity 3 .

@@ -192,6 +192,17 @@ sr:QuestShape a sh:NodeShape ;
     sh:name "quest reward"@en ;
     sh:description "Ogni quest deve specificare un oggetto come ricompensa del completamento."@it ;
     sh:description "Each quest must specify an item as a completion reward."@en ;
+  ] ;
+
+  sh:property [
+    sh:path sr:questTier ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( "main" "side" ) ;
+    sh:name "ruolo della quest"@it ;
+    sh:name "quest tier"@en ;
+    sh:description "Ogni quest deve dichiarare un solo ruolo, \"main\" oppure \"side\": è così che il grafo, e non il motore, stabilisce quale completamento chiude la run."@it ;
+    sh:description "Each quest must declare exactly one role, either \"main\" or \"side\": this is how the graph, rather than the engine, decides which completion ends the run."@en ;
   ] .
 
 sr:NPCQuestShape a sh:NodeShape ;
@@ -423,6 +434,52 @@ sr:StartRoomExistsShape a sh:NodeShape ;
     """ ;
   ] .
 
+sr:SingleMainQuestShape a sh:NodeShape ;
+  sh:targetClass sr:Quest ;
+  rdfs:label "Una sola quest principale"@it ;
+  rdfs:label "Single main quest"@en ;
+  rdfs:comment "Shape SPARQL-based: non possono esistere due o più quest con ruolo \"main\"; ogni quest principale in eccesso viene segnalata. Senza unicità il finale della run sarebbe ambiguo."@it ;
+  rdfs:comment "SPARQL-based shape: two or more quests with the \"main\" tier are not allowed; every excess main quest is reported. Without uniqueness the run's ending would be ambiguous."@en ;
+  sh:sparql [
+    sh:prefixes sr:RogueShapes ;
+    sh:message "Esiste più di una quest principale nel mondo: deve essercene esattamente una."@it ;
+    sh:message "There is more than one main quest in the world: there must be exactly one."@en ;
+    sh:select """
+      SELECT $this
+      WHERE {
+        $this sr:questTier "main" .
+        ?other sr:questTier "main" .
+        FILTER(?other != $this)
+      }
+    """ ;
+  ] .
+
+sr:MainQuestExistsShape a sh:NodeShape ;
+  rdfs:label "Esiste una quest principale"@it ;
+  rdfs:label "A main quest exists"@en ;
+  rdfs:comment "Shape SPARQL-based: il mondo deve avere una quest principale; se ne manca del tutto, ogni quest viene segnalata come focus della violazione. Senza di essa la run non ha un finale raggiungibile."@it ;
+  rdfs:comment "SPARQL-based shape: the world must have a main quest; if none exists, every quest is reported as a focus of the violation. Without it the run has no reachable ending."@en ;
+  sh:target [
+    a sh:SPARQLTarget ;
+    sh:prefixes sr:RogueShapes ;
+    sh:select """
+      SELECT ?this
+      WHERE {
+        ?this a sr:Quest .
+        FILTER NOT EXISTS { ?q sr:questTier "main" . }
+      }
+    """ ;
+  ] ;
+  sh:sparql [
+    sh:prefixes sr:RogueShapes ;
+    sh:message "Nessuna quest è marcata come principale: la run non ha un finale."@it ;
+    sh:message "No quest is flagged as main: the run has no ending."@en ;
+    sh:select """
+      SELECT $this
+      WHERE { $this a sr:Quest . }
+    """ ;
+  ] .
+
 sr:QuestRewardNotGatingKeyShape a sh:NodeShape ;
   sh:targetClass sr:Quest ;
   rdfs:label "Il premio non è la chiave d'accesso alla target"@it ;
@@ -440,6 +497,144 @@ sr:QuestRewardNotGatingKeyShape a sh:NodeShape ;
               sr:questTargetRoom ?target .
         ?portal sr:requiresItem ?item ;
                 sr:unlocksRoom ?target .
+      }
+    """ ;
+  ] .
+
+### Vincoli di qualità (Warning/Info): segnalano, non bloccano
+#
+# A differenza delle shape sopra, questi vincoli non dicono "il mondo è rotto"
+# ma "il mondo è sbilanciato" (Warning) o "non segue le convenzioni" (Info).
+# Per default `tools.validate` non fallisce su di essi: servono a guidare
+# l'authoring e, in prospettiva, a dare una funzione di qualità al generatore.
+#
+# ATTENZIONE: sh:severity va dichiarato sulla NodeShape (o sulla property
+# shape). Dentro il blank node di sh:sparql pySHACL lo ignora e il risultato
+# esce come sh:Violation, cioè bloccante.
+
+sr:BilingualAnnotationShape a sh:NodeShape ;
+  sh:targetClass sr:Room, sr:Monster, sr:Item, sr:Quest, sr:NPC, sr:Portal,
+                 sr:Faction, sr:Biome ;
+  rdfs:label "Annotazioni bilingui obbligatorie"@it ;
+  rdfs:label "Mandatory bilingual annotations"@en ;
+  rdfs:comment "Rende eseguibile la convenzione di progetto: ogni risorsa di dominio ha etichetta e commento in italiano e in inglese. Le sottoclassi (Boss, Weapon, Consumable, KeyItem) sono coperte per ereditarietà, senza elencarle."@it ;
+  rdfs:comment "Makes the project convention executable: every domain resource has a label and a comment in Italian and English. Subclasses (Boss, Weapon, Consumable, KeyItem) are covered by inheritance, without listing them."@en ;
+
+  sh:property [
+    sh:path rdfs:label ;
+    sh:minCount 2 ;
+    sh:languageIn ( "it" "en" ) ;
+    sh:uniqueLang true ;
+    sh:severity sh:Info ;
+    sh:name "etichette bilingui"@it ;
+    sh:name "bilingual labels"@en ;
+    sh:description "Ogni risorsa deve avere esattamente due etichette, una in italiano e una in inglese."@it ;
+    sh:description "Each resource must have exactly two labels, one in Italian and one in English."@en ;
+    sh:message "Manca una rdfs:label in italiano o in inglese: ne servono due, @it e @en."@it ;
+    sh:message "A rdfs:label in Italian or English is missing: two are required, @it and @en."@en ;
+  ] ;
+
+  sh:property [
+    sh:path rdfs:comment ;
+    sh:minCount 2 ;
+    sh:languageIn ( "it" "en" ) ;
+    sh:uniqueLang true ;
+    sh:severity sh:Info ;
+    sh:name "commenti bilingui"@it ;
+    sh:name "bilingual comments"@en ;
+    sh:description "Ogni risorsa deve avere esattamente due commenti, uno in italiano e uno in inglese."@it ;
+    sh:description "Each resource must have exactly two comments, one in Italian and one in English."@en ;
+    sh:message "Manca un rdfs:comment in italiano o in inglese: ne servono due, @it e @en."@it ;
+    sh:message "A rdfs:comment in Italian or English is missing: two are required, @it and @en."@en ;
+  ] .
+
+sr:DangerCurveShape a sh:NodeShape ;
+  sh:targetClass sr:Room ;
+  sh:severity sh:Warning ;
+  rdfs:label "Curva di pericolo crescente con la profondità"@it ;
+  rdfs:label "Danger curve increasing with depth"@en ;
+  rdfs:comment "Shape SPARQL-based: scendendo di piano il pericolo non deve calare. Segnala la stanza profonda ma tranquilla, confrontandola con tutte le stanze più superficiali, così da intercettare anche i salti di più piani."@it ;
+  rdfs:comment "SPARQL-based shape: danger must not drop as floors go deeper. It flags the deep yet quiet room by comparing it with every shallower room, catching multi-floor jumps as well."@en ;
+  sh:sparql [
+    sh:prefixes sr:RogueShapes ;
+    sh:message "Questa stanza è più profonda ma meno pericolosa di una stanza di un piano superiore: curva di difficoltà incoerente."@it ;
+    sh:message "This room is deeper yet less dangerous than a room on a shallower floor: inconsistent difficulty curve."@en ;
+    sh:select """
+      SELECT $this
+      WHERE {
+        $this sr:floorIndex ?f ;
+              sr:dangerLevel ?d .
+        ?shallower sr:floorIndex ?fp ;
+                   sr:dangerLevel ?dp .
+        FILTER(?fp < ?f && ?dp > ?d)
+      }
+    """ ;
+  ] .
+
+sr:MonsterLevelFitsRoomShape a sh:NodeShape ;
+  sh:targetClass sr:Room ;
+  sh:severity sh:Warning ;
+  rdfs:label "Livello richiesto compatibile con il pericolo della stanza"@it ;
+  rdfs:label "Required level fits the room's danger"@en ;
+  rdfs:comment "Shape SPARQL-based: il pericolo dichiarato di una stanza deve coprire il livello richiesto dai mostri che ospita. Il target è la stanza, così la query naviga sr:hostsMonster e raggiunge anche i boss senza dipendere dal reasoning RDFS."@it ;
+  rdfs:comment "SPARQL-based shape: a room's declared danger must cover the level required by the monsters it hosts. The target is the room, so the query walks sr:hostsMonster and reaches bosses too without relying on RDFS reasoning."@en ;
+  sh:sparql [
+    sh:prefixes sr:RogueShapes ;
+    sh:message "La stanza ospita un mostro che richiede un livello del giocatore superiore al proprio livello di pericolo: collocazione incoerente."@it ;
+    sh:message "The room hosts a monster requiring a player level above the room's own danger level: inconsistent placement."@en ;
+    sh:select """
+      SELECT $this ?value
+      WHERE {
+        $this sr:dangerLevel ?d ;
+              sr:hostsMonster ?value .
+        ?value sr:minPlayerLevel ?lvl .
+        FILTER(?lvl > ?d)
+      }
+    """ ;
+  ] .
+
+sr:RarityDepthShape a sh:NodeShape ;
+  sh:targetClass sr:Item ;
+  sh:severity sh:Warning ;
+  rdfs:label "Rarità coerente con la profondità (bottino)"@it ;
+  rdfs:label "Rarity consistent with depth (loot)"@en ;
+  rdfs:comment "Shape SPARQL-based: un oggetto molto raro non dovrebbe essere droppato già al primo piano. La query naviga per proprietà senza controlli di tipo, così copre anche il bottino dei boss."@it ;
+  rdfs:comment "SPARQL-based shape: a very rare item should not be dropped on the first floor already. The query walks properties without type checks, so it also covers boss loot."@en ;
+  sh:sparql [
+    sh:prefixes sr:RogueShapes ;
+    sh:message "Oggetto molto raro ottenibile già al primo piano come bottino: progressione svalutata."@it ;
+    sh:message "Very rare item already obtainable on the first floor as loot: devalued progression."@en ;
+    sh:select """
+      SELECT $this
+      WHERE {
+        $this sr:rarity ?r .
+        FILTER(?r >= 7)
+        ?room sr:hostsMonster ?monster ;
+              sr:floorIndex 1 .
+        ?monster sr:dropsItem $this .
+      }
+    """ ;
+  ] .
+
+sr:RarityDepthQuestShape a sh:NodeShape ;
+  sh:targetClass sr:Item ;
+  sh:severity sh:Warning ;
+  rdfs:label "Rarità coerente con la profondità (ricompensa)"@it ;
+  rdfs:label "Rarity consistent with depth (reward)"@en ;
+  rdfs:comment "Come sr:RarityDepthShape ma per l'altra fonte di oggetti del mondo, la ricompensa di quest. Due shape separate invece di una UNION: più leggibili e al riparo dal bug di rdflib sulle unioni dentro la negazione."@it ;
+  rdfs:comment "Like sr:RarityDepthShape but for the world's other item source, the quest reward. Two separate shapes instead of one UNION: more readable and safe from the rdflib bug on unions inside negation."@en ;
+  sh:sparql [
+    sh:prefixes sr:RogueShapes ;
+    sh:message "Oggetto molto raro dato come ricompensa di una quest che punta al primo piano: progressione svalutata."@it ;
+    sh:message "Very rare item granted as the reward of a quest targeting the first floor: devalued progression."@en ;
+    sh:select """
+      SELECT $this
+      WHERE {
+        $this sr:rarity ?r .
+        FILTER(?r >= 7)
+        ?quest sr:questReward $this ;
+               sr:questTargetRoom ?room .
+        ?room sr:floorIndex 1 .
       }
     """ ;
   ] .

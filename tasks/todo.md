@@ -1,3 +1,69 @@
+# Todo — Blocco F2+F1+P1 (fix prioritari + severity)
+
+Piano: `/home/utente/.claude/plans/nifty-skipping-flamingo.md`
+Nota di studio: `docs/notes/08-severity-e-qualita.md`
+
+- [x] Task 1 (F2): setup del README per Windows e Linux/macOS
+- [x] Task 2 (F1): `sr:questTier` nell'ontologia
+- [x] Task 3 (F1): shape di forma, unicità ed esistenza della quest principale
+- [x] Task 4 (F1): `questTier` sulle tre quest del dataset
+- [x] Task 5 (F1): casi rotti (due main, nessuna main, valore illegale)
+- [x] Task 6 (F1): `outcome()` deriva la vittoria dal grafo
+- [x] Task 7 (F1): riscrittura dei test che il fix rompe + run della quest principale
+- [x] Task 8 (P1): `--min-severity` e exit code per livello in `tools/validate.py`
+- [x] Task 9 (P1): harness a 4-tuple, con la severity attesa asserita
+- [x] Task 10 (P1): vincolo bilingue (Info) + caso rotto
+- [x] Task 11 (P1): danger curve, livello/pericolo, rarità/profondità (Warning) + 3 casi rotti
+- [x] Task 12 (P1): test degli exit code CLI + dataset pulito a tutti i livelli
+- [x] Task 13: documentazione (README, lessons, CLAUDE.md, nota 08)
+
+## Review (2026-12-05)
+
+**Il bug chiuso.** `outcome()` dichiarava vittoria alla prima quest completata,
+e le tre quest del dataset erano indistinguibili nel grafo: completare
+`cullTheSpores` (piano 3) chiudeva la run come il finale al piano 4. Ora
+`sr:questTier "main"` è un fatto del contenuto, con due shape che ne impongono
+unicità ed esistenza, e il motore lo legge invece di decidere da sé.
+
+**Severity a tre livelli.** `Violation` blocca, `Warning` segnala il
+bilanciamento, `Info` le convenzioni. `tools.validate --min-severity` alza la
+soglia su richiesta; per default solo `Violation` fa exit 1. Quattro vincoli di
+qualità nuovi, tutti verdi sul dataset authored (verificato: zero risultati a
+ogni livello) e ciascuno con il suo caso rotto.
+
+Suite da 85 a **103 test**. `tools.validate` exit 0 anche con
+`--min-severity info`.
+
+### Decisioni motivate
+
+- **Danger curve come monotonia a coppie** (una stanza profonda non deve essere
+  meno pericolosa di una più superficiale) invece di "minimo del piano
+  precedente": evita aggregati SPARQL, intercetta anche i salti di più piani, e
+  il focus node è la stanza da correggere.
+- **Due shape per rarità/profondità** (`RarityDepthShape` per il bottino,
+  `RarityDepthQuestShape` per le ricompense) invece di una con `UNION`: più
+  leggibili e al riparo dal bug rdflib sulle unioni. Entrambe le fonti sono
+  reali nel mondo attuale (`relicOfDawn` rarity 9 è un quest reward).
+- **Target "dal lato giusto"**: `MonsterLevelFitsRoomShape` ha come target la
+  stanza, non il mostro. Così la query naviga `sr:hostsMonster` e raggiunge i
+  boss senza reasoning RDFS, e il focus node è la risorsa da correggere.
+- **I file di `tests/invalid/` restano senza annotazioni bilingui**, quindi
+  emettono `Info`. Sono scheletri di test: annotarli in due lingue sarebbe
+  rumore. È il motivo per cui il vincolo bilingue è `Info` e non `Violation`.
+- **Il vincolo bilingue è espresso con `sh:targetClass` multiplo** e non in
+  SPARQL: così copre `Boss`/`Weapon`/`Consumable`/`KeyItem` per ereditarietà,
+  senza elencarle.
+- **I test rotti dal fix sono stati riscritti, non aggiustati**: la run
+  end-to-end che prima dimostrava la vittoria ora è la regressione del bug
+  (side quest completata → la run prosegue), e una run nuova arriva fino alla
+  Cripta del Trono per la vittoria vera.
+
+### Prossimo passo
+
+Dal piano di priorità restano aperti: compatibilità bioma/mostro (P2, primo
+passo esprimibile della Fase 5) e l'ontologia degli effetti (E1–E5), che
+richiede però `sr:hitPoints` e un combattimento sottrattivo.
+
 # Todo — M3 (Playable Simulation)
 
 Piano dettagliato: `docs/superpowers/plans/2026-07-17-m3-playable-simulation.md`

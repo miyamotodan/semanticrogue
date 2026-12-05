@@ -1,0 +1,19 @@
+# Caso rotto: scendendo di piano il pericolo cala invece di crescere
+# (viola sr:DangerCurveShape, severity sh:Warning: segnala, non blocca).
+# La stanza di superficie ha pericolo 5, quella al piano 3 solo 1.
+@prefix sr:   <http://example.org/semantic-roguelike#> .
+@prefix ex:   <http://example.org/id/> .
+
+ex:testBiome a sr:Biome .
+
+ex:shallowRoom a sr:Room ;
+  sr:isStartRoom true ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 5 ;
+  sr:floorIndex 1 ;
+  sr:connectedTo ex:deepCalmRoom .
+
+ex:deepCalmRoom a sr:Room ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 1 ;
+  sr:floorIndex 3 .

@@ -246,3 +246,11 @@ sr:minPlayerLevel a owl:DatatypeProperty ;
   rdfs:label "minimum player level"@en ;
   rdfs:comment "Livello minimo consigliato o richiesto del giocatore per incontrare in modo appropriato quel mostro."@it ;
   rdfs:comment "Recommended or required minimum player level for the player to encounter that monster appropriately."@en .
+
+sr:questTier a owl:DatatypeProperty ;
+  rdfs:domain sr:Quest ;
+  rdfs:range xsd:string ;
+  rdfs:label "ruolo della quest"@it ;
+  rdfs:label "quest tier"@en ;
+  rdfs:comment "Ruolo della quest nella progressione: \"main\" per la quest principale, il cui completamento chiude la run in vittoria, \"side\" per le secondarie. Esattamente una quest del mondo è \"main\": è il grafo a dichiarare quale sia il finale, non il motore."@it ;
+  rdfs:comment "Role of the quest in the progression: \"main\" for the main quest, whose completion ends the run in victory, \"side\" for secondary ones. Exactly one quest in the world is \"main\": it is the graph that declares which ending it is, not the engine."@en .

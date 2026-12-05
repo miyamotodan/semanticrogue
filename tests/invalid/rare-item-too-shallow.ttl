@@ -1,0 +1,24 @@
+# Caso rotto: un oggetto di rarità 9 è droppato da un mostro del primo piano
+# (viola sr:RarityDepthShape, severity sh:Warning: segnala, non blocca).
+# L'oggetto è un sr:Weapon, non un sr:KeyItem, quindi non tocca OrphanKeyShape.
+@prefix sr:   <http://example.org/semantic-roguelike#> .
+@prefix ex:   <http://example.org/id/> .
+
+ex:testBiome a sr:Biome .
+ex:testFaction a sr:Faction .
+
+ex:surfaceRoom a sr:Room ;
+  sr:isStartRoom true ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 2 ;
+  sr:floorIndex 1 ;
+  sr:hostsMonster ex:weakRat .
+
+ex:weakRat a sr:Monster ;
+  sr:belongsToFaction ex:testFaction ;
+  sr:dropsItem ex:godSword ;
+  sr:spawnWeight 10 ;
+  sr:minPlayerLevel 1 .
+
+ex:godSword a sr:Weapon ;
+  sr:rarity 9 .

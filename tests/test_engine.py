@@ -146,7 +146,18 @@ def test_fight_last_monster_in_target_room_completes_quest(eng):
     eng.fight()  # il Tiranno della Cripta è l'unico mostro del santuario
     assert (EX.recoverRelic, SR.questStatus, Literal("completed")) in eng.state
     assert (PLAYER, SR.hasItem, EX.sanctumRelic) in eng.state  # ricompensa della quest
-    assert eng.outcome() == "victory"
+    assert eng.outcome() is None  # recoverRelic è una quest secondaria: la run prosegue
+
+
+def test_completing_a_side_quest_does_not_win(eng):
+    """Nessuna quest secondaria chiude la run, nemmeno completata con la sua ricompensa."""
+    eng.state.add((EX.cullTheSpores, SR.questStatus, Literal("active")))
+    eng.state.add((EX.myceliumBrute, SR.isAlive, Literal(False)))
+    eng.state.add((EX.sporeMother, SR.isAlive, Literal(False)))
+    eng.state.set((PLAYER, SR.currentRoom, EX.fungalHollow01))
+    eng.move_to(EX.sporeNest02)
+    assert (EX.cullTheSpores, SR.questStatus, Literal("completed")) in eng.state
+    assert eng.outcome() is None
 
 
 def test_talk_to_activates_all_unaccepted_quests(eng):
@@ -172,3 +183,4 @@ def test_talk_to_completes_quest_already_satisfied(eng):
     eng.talk_to(EX.graveHermit)
     assert (EX.endTheCourt, SR.questStatus, Literal("completed")) in eng.state
     assert (PLAYER, SR.hasItem, EX.relicOfDawn) in eng.state          # reward di endTheCourt
+    assert eng.outcome() == "victory"  # endTheCourt è la quest principale

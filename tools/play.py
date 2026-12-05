@@ -166,7 +166,7 @@ def main() -> int:
     while True:
         outcome = eng.outcome()
         if outcome == "victory":
-            print("\nVITTORIA: quest completata. Fine della run.")
+            print("\nVITTORIA: quest principale completata. Fine della run.")
             return 0
         if outcome == "defeat":
             print("\nSCONFITTA: il giocatore è morto. Fine della run.")

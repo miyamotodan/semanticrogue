@@ -8,21 +8,23 @@ Un roguelike governato da tecnologie del web semantico: il mondo di gioco (stanz
 
 Richiede Python 3.12+.
 
+Su Windows (Git Bash):
+
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate      # Git Bash
-# oppure: .venv\Scripts\Activate.ps1   (PowerShell)
+source .venv/Scripts/activate
 python -m pip install -r requirements.txt
 ```
 
-su buntu
+Su Linux e macOS:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Nei comandi che seguono si assume il venv attivo (altrimenti sostituisci `python` con `.venv/Scripts/python`).
+Nei comandi che seguono si assume il venv attivo; altrimenti sostituisci `python` con `.venv/Scripts/python` (Windows) oppure `.venv/bin/python` (Linux e macOS).
 
 ## Comandi
 
@@ -32,18 +34,38 @@ Nei comandi che seguono si assume il venv attivo (altrimenti sostituisci `python
 python -m tools.validate
 ```
 
-Valida `dataset/dataset.ttl` (unito all'ontologia) contro le shape SHACL di `shacl/rogue-rules.ttl` e stampa il report.
+Valida `dataset/dataset.ttl` (unito all'ontologia) contro le shape SHACL di `shacl/rogue-rules.ttl`, stampa il report e chiude con un riepilogo per livello:
+
+```
+Violation: 0  Warning: 0  Info: 0
+```
 
 | Opzione | Effetto |
 |---|---|
 | `--data FILE.ttl` | valida un dataset alternativo (es. un caso rotto di `tests/invalid/`) |
+| `--min-severity violation\|warning\|info` | livello minimo che fa fallire la validazione (default: `violation`) |
 
-Exit code: `0` conforme · `1` violazioni trovate · `2` errore di parsing.
+Exit code: `0` nessun problema al livello richiesto · `1` problemi al livello richiesto o superiore · `2` errore di parsing.
 
-Esempio su un caso volutamente rotto:
+I tre livelli di `sh:severity` hanno ruoli distinti:
+
+| Livello | Significato | Esempi |
+|---|---|---|
+| `Violation` | il mondo è ingiocabile | stanza senza bioma, chiave orfana, ciclo lock-key, nessuna quest principale |
+| `Warning` | il mondo è sbilanciato | curva di pericolo che cala in profondità, oggetto rarissimo al primo piano, mostro troppo forte per la sua stanza |
+| `Info` | convenzioni di authoring | manca `rdfs:label` o `rdfs:comment` in italiano o inglese |
+
+Per default solo `Violation` blocca: `Warning` e `Info` vengono stampati senza far fallire la validazione, così guidano l'authoring senza rompere la pipeline. Per alzare il rigore:
 
 ```bash
-python -m tools.validate --data tests/invalid/lock-key-cycle.ttl
+python -m tools.validate --min-severity warning
+```
+
+Esempi su casi volutamente rotti:
+
+```bash
+python -m tools.validate --data tests/invalid/lock-key-cycle.ttl          # Violation: exit 1
+python -m tools.validate --data tests/invalid/danger-curve-inverted.ttl   # Warning: exit 0
 ```
 
 ### Interrogare il mondo
@@ -77,7 +99,7 @@ python -m pytest -v              # con dettaglio per test
 python -m pytest tests/test_validation.py::test_authored_dataset_conforms -v   # un solo test
 ```
 
-La suite (85 test) verifica che i file Turtle si carichino, che il dataset authored sia conforme alle shape, che ogni query restituisca risultati, che ognuno dei casi rotti in `tests/invalid/` venga intercettato dalla shape giusta (inclusi mondi con zero o due stanze iniziali, o una quest che premia la chiave d'accesso alla propria stanza obiettivo), il motore (`tools/engine.py`), la validazione runtime su stati rotti ad arte, la CLI `tools.play` (incluso il resume di un salvataggio non conforme, exit 3), la mappa (`tools.map`, fog-of-war incluso) e run end-to-end vincenti/perdenti.
+La suite (103 test) verifica che i file Turtle si carichino, che il dataset authored sia conforme alle shape e pulito a tutti i livelli di severity, che ogni query restituisca risultati, che ognuno dei casi rotti in `tests/invalid/` venga intercettato dalla shape giusta **con la severity attesa** (inclusi mondi con zero o due stanze iniziali, zero o due quest principali, un `questTier` illegale, una quest che premia la chiave d'accesso alla propria stanza obiettivo, e i quattro casi di qualità non bloccanti), gli exit code di `tools.validate` ai tre livelli, il motore (`tools/engine.py`), la validazione runtime su stati rotti ad arte, la CLI `tools.play` (incluso il resume di un salvataggio non conforme, exit 3), la mappa (`tools.map`, fog-of-war incluso) e run end-to-end vincenti/perdenti.
 
 ### Giocare una run
 
@@ -107,7 +129,7 @@ Comandi di gioco (a runtime, uno per turno):
 | `mappa` | scrive/aggiorna la mappa Mermaid della partita in `mappa.md` accanto al salvataggio |
 | `esci` | esce; la run resta salvata sul file corrente |
 
-Gli argomenti dei comandi accettano il nome locale (`ossuary02`) o la label italiana (`Ossario 02`), case-insensitive. Basta anche un prefisso, purché identifichi un solo bersaglio: dalla Sala 08 `vai cri` va alla Cripta 07, ma `vai c` è ambiguo (Cappella, Cavità, Cripta) e viene rifiutato con l'elenco delle alternative. Un match esatto ha comunque la precedenza sul prefisso. La run termina da sola in vittoria (prima quest completata) o sconfitta (giocatore morto).
+Gli argomenti dei comandi accettano il nome locale (`ossuary02`) o la label italiana (`Ossario 02`), case-insensitive. Basta anche un prefisso, purché identifichi un solo bersaglio: dalla Sala 08 `vai cri` va alla Cripta 07, ma `vai c` è ambiguo (Cappella, Cavità, Cripta) e viene rifiutato con l'elenco delle alternative. Un match esatto ha comunque la precedenza sul prefisso. La run termina da sola in vittoria (quest principale completata, cioè quella con `sr:questTier "main"`) o sconfitta (giocatore morto): completare una quest secondaria non chiude la partita.
 
 Exit code: `0` fine run/uscita normale · `2` errore di configurazione o salvataggio illeggibile (suggerisce `--new`) · `3` stato runtime non conforme alle shape (al resume di un salvataggio non conforme, o dopo una transizione: bug del motore) — il turno/salvataggio non viene riscritto.
 

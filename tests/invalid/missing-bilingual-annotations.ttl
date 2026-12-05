@@ -1,0 +1,19 @@
+# Caso rotto: una stanza ha solo l'etichetta italiana e nessun commento
+# (viola sr:BilingualAnnotationShape, severity sh:Info: segnala, non blocca).
+# Il bioma è annotato per bene così che l'unico focus node sia la stanza.
+@prefix sr:   <http://example.org/semantic-roguelike#> .
+@prefix ex:   <http://example.org/id/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:testBiome a sr:Biome ;
+  rdfs:label "Bioma di prova"@it ;
+  rdfs:label "Test biome"@en ;
+  rdfs:comment "Bioma minimo usato dai micro-mondi di test."@it ;
+  rdfs:comment "Minimal biome used by the test micro-worlds."@en .
+
+ex:muteRoom a sr:Room ;
+  rdfs:label "Stanza Muta"@it ;
+  sr:isStartRoom true ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 2 ;
+  sr:floorIndex 1 .

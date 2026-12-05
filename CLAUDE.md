@@ -69,7 +69,7 @@ Il piano completo (fasi, milestone, cosa NON fare ancora) è in `obiettivo.md` �
 - `ontology/rogue.ttl` — ontologia OWL del contenuto: classi (`sr:Room`, `sr:Monster`/`sr:Boss`, `sr:Item` con sottoclassi `Weapon`/`Consumable`/`KeyItem`, `sr:Faction`, `sr:Quest`, `sr:NPC`, `sr:Portal`, `sr:Biome`), object property e datatype property.
 - `ontology/runtime.ttl` — ontologia OWL dello stato di partita: `sr:Player`, `sr:currentRoom`, `sr:hasItem`, `sr:isAlive`, `sr:isOpen`, `sr:questStatus`. Convenzione: assenza di tripla = stato di default.
 - `dataset/dataset.ttl` — mondo authored a mano (istanze nel namespace `ex:`).
-- `shacl/rogue-rules.ttl` — shape SHACL del contenuto, sia property shape classiche sia SPARQL-based (es. stanze con `dangerLevel >= 6` devono ospitare un mostro; chiavi orfane, stanze irraggiungibili, cicli lock-key).
+- `shacl/rogue-rules.ttl` — shape SHACL del contenuto, sia property shape classiche sia SPARQL-based (es. stanze con `dangerLevel >= 6` devono ospitare un mostro; chiavi orfane, stanze irraggiungibili, cicli lock-key, unicità della quest principale). In coda, i **vincoli di qualità** non bloccanti: `sh:Warning` per il bilanciamento (danger curve, rarità/profondità, livello del mostro vs pericolo della stanza) e `sh:Info` per le convenzioni (annotazioni bilingui).
 - `shacl/runtime-rules.ttl` — shape SHACL dello stato di partita (posizione univoca del player, valori ammessi di `questStatus`, portali aperti solo con chiave posseduta, provenienza lecita degli oggetti in inventario).
 - `queries/*.rq` — query SPARQL di lettura, autonome (dichiarano i propri PREFIX).
 - `queries/runtime/*.rq` — query usate dal motore (`tools/engine.py`) sul grafo di una partita in corso; non raccolte da `tools.query --all`.
@@ -81,7 +81,7 @@ Il piano completo (fasi, milestone, cosa NON fare ancora) è in `obiettivo.md` �
 
 Ambiente: `python -m venv .venv` poi `.venv/Scripts/python -m pip install -r requirements.txt`.
 
-- Validare il mondo: `.venv/Scripts/python -m tools.validate` (exit 0 conforme, 1 violazioni, 2 errore parsing; `--data FILE.ttl` per dataset alternativi)
+- Validare il mondo: `.venv/Scripts/python -m tools.validate` (exit 0 nessun problema al livello richiesto, 1 problemi al livello richiesto o superiore, 2 errore parsing; `--data FILE.ttl` per dataset alternativi; `--min-severity violation|warning|info` per la soglia di blocco, default `violation`: Warning e Info segnalano senza bloccare)
 - Eseguire una query: `.venv/Scripts/python -m tools.query queries/01-rooms-overview.rq` (oppure `--all`)
 - Giocare una run: `.venv/Scripts/python -m tools.play --new` (comandi: vai, apri, combatti, parla, valida, stato, esci; config in `config.toml`; exit 3 = violazione runtime)
 - Tutti i test: `.venv/Scripts/python -m pytest`
@@ -90,6 +90,12 @@ Ambiente: `python -m venv .venv` poi `.venv/Scripts/python -m pip install -r req
 La validazione unisce sempre ontologia + dataset nel data graph: senza le triple `rdfs:subClassOf`, `sh:targetClass` e `sh:class` non vedono le sottoclassi.
 
 Attenzione (bug rdflib): nelle query SPARQL delle shape non usare `FILTER NOT EXISTS { { A } UNION { B } }` — rdflib lo valuta male e produce violazioni spurie; usare più `FILTER NOT EXISTS` separati (equivalenti per De Morgan).
+
+Attenzione (bug rdflib): non proiettare `EXISTS` in una SELECT con `ORDER BY` (`SELECT ?x (EXISTS{...} AS ?y) ... ORDER BY ?z`) — solleva `What do I do with this CompValue?`. `BIND(EXISTS{...} AS ?y)` funziona.
+
+Attenzione (pySHACL): `sh:severity` va dichiarato sulla NodeShape o sulla property shape. Dentro il blank node di `sh:sparql` viene **ignorato** e il risultato esce `sh:Violation`, cioè bloccante — errore silenzioso, da coprire con un test che asserisca la severity attesa.
+
+Attenzione: nelle query SPARQL non c'è reasoning RDFS, quindi `?m a sr:Monster` non matcha i boss (hanno solo `a sr:Boss`). Nelle shape evitare i controlli di tipo e navigare per proprietà, lasciando l'ereditarietà delle sottoclassi a `sh:targetClass`, che pySHACL risolve.
 
 **README.md è il manuale utente dei comandi CLI**: ogni volta che si aggiunge, rimuove o modifica un comando, un'opzione o una query in `queries/`, aggiornare anche README.md nella stessa modifica.
 

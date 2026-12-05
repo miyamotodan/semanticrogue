@@ -116,10 +116,17 @@ class Engine:
         return offers
 
     def outcome(self) -> str | None:
-        """Esito della run: \"defeat\" se il player è morto, \"victory\" alla prima quest completata."""
+        """Esito della run: \"defeat\" se il player è morto, \"victory\" quando la quest
+        principale è completata.
+
+        Quale sia la quest principale lo dichiara il contenuto (sr:questTier \"main\"
+        nel content graph), non il motore; il suo avanzamento sta nello state graph.
+        Completare una quest secondaria non chiude la run.
+        """
         if (PLAYER, SR.isAlive, Literal(False)) in self.state:
             return "defeat"
-        if next(self.state.subjects(SR.questStatus, Literal("completed")), None) is not None:
+        main = self.world.value(predicate=SR.questTier, object=Literal("main"))
+        if main is not None and (main, SR.questStatus, Literal("completed")) in self.state:
             return "victory"
         return None
 

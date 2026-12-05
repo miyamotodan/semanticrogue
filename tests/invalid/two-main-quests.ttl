@@ -1,0 +1,41 @@
+# Caso rotto: due quest dichiarano il ruolo "main" (viola sr:SingleMainQuestShape).
+# Con due finali il motore non potrebbe stabilire quale completamento chiude la run.
+# Il resto del micro-mondo è ben formato.
+@prefix sr:   <http://example.org/semantic-roguelike#> .
+@prefix ex:   <http://example.org/id/> .
+
+ex:testBiome a sr:Biome .
+
+ex:startRoom a sr:Room ;
+  sr:isStartRoom true ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 1 ;
+  sr:floorIndex 1 ;
+  sr:connectedTo ex:targetA ;
+  sr:connectedTo ex:targetB .
+
+ex:targetA a sr:Room ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 2 ;
+  sr:floorIndex 1 .
+
+ex:targetB a sr:Room ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 3 ;
+  sr:floorIndex 2 .
+
+ex:rewardA a sr:Item ;
+  sr:rarity 3 .
+
+ex:rewardB a sr:Item ;
+  sr:rarity 4 .
+
+ex:mainA a sr:Quest ;
+  sr:questTargetRoom ex:targetA ;
+  sr:questReward ex:rewardA ;
+  sr:questTier "main" .
+
+ex:mainB a sr:Quest ;
+  sr:questTargetRoom ex:targetB ;
+  sr:questReward ex:rewardB ;
+  sr:questTier "main" .

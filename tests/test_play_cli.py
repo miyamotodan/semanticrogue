@@ -81,7 +81,8 @@ def test_exact_match_wins_over_being_a_prefix_of_another(tmp_path):
     assert "ambigu" not in result.stdout.lower()
 
 
-def test_victory_run_with_labels(tmp_path):
+def test_side_quest_run_does_not_end_with_victory(tmp_path):
+    """Completare recoverRelic (quest secondaria) non chiude la run dalla CLI."""
     save = tmp_path / "save.ttl"
     result = run_cli(["--new", "--seed", "7"], [
         "parla graveHermit",       # attiva recoverRelic (target: sanctum01) e endTheCourt
@@ -91,7 +92,34 @@ def test_victory_run_with_labels(tmp_path):
         "combatti",                # Custode d'Ossa -> Chiave d'Avorio
         "apri sealedGate",
         "vai Santuario 01",        # label italiana, case-insensitive
-        "combatti",                # Tiranno della Cripta -> quest completata
+        "combatti",                # Tiranno della Cripta -> recoverRelic completata
+        "stato",
+        "esci",
+    ], save)
+    assert result.returncode == 0, result.stderr
+    assert "vittoria" not in result.stdout.lower()
+    # La quest si è davvero completata: la sua ricompensa è in inventario.
+    assert "Reliquia del Santuario" in result.stdout
+
+
+def test_victory_run_with_labels(tmp_path):
+    """La vittoria arriva solo completando endTheCourt, la quest principale."""
+    save = tmp_path / "save.ttl"
+    result = run_cli(["--new", "--seed", "7"], [
+        "parla graveHermit",       # attiva recoverRelic e endTheCourt
+        "vai ossuary02",
+        "combatti",                # Ratto delle Cripte
+        "vai crypt07",
+        "combatti",                # Custode d'Ossa -> Chiave d'Avorio
+        "vai Sala 08",             # label italiana, case-insensitive
+        "vai fungalHollow01",
+        "combatti",                # Strisciante delle Spore
+        "vai sporeNest02",
+        "combatti Bruto Miceliale",
+        "combatti Madre delle Spore",   # -> Cuore di Spore
+        "apri mycelialSeal",
+        "vai Cripta del Trono",    # label italiana
+        "combatti",                # Re Morto -> endTheCourt completata
     ], save)
     assert result.returncode == 0, result.stderr
     assert "vittoria" in result.stdout.lower()

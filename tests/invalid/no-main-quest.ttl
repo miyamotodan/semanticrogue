@@ -1,0 +1,27 @@
+# Caso rotto: nessuna quest è "main" (viola sr:MainQuestExistsShape).
+# Senza quest principale la run non ha un finale raggiungibile: ogni quest del
+# mondo viene segnalata come focus. Il resto del micro-mondo è ben formato.
+@prefix sr:   <http://example.org/semantic-roguelike#> .
+@prefix ex:   <http://example.org/id/> .
+
+ex:testBiome a sr:Biome .
+
+ex:startRoom a sr:Room ;
+  sr:isStartRoom true ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 1 ;
+  sr:floorIndex 1 ;
+  sr:connectedTo ex:sideTarget .
+
+ex:sideTarget a sr:Room ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 2 ;
+  sr:floorIndex 1 .
+
+ex:sideReward a sr:Item ;
+  sr:rarity 3 .
+
+ex:sideQuest a sr:Quest ;
+  sr:questTargetRoom ex:sideTarget ;
+  sr:questReward ex:sideReward ;
+  sr:questTier "side" .

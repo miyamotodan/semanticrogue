@@ -92,7 +92,8 @@ ex:recoverRelic a sr:Quest ;
   rdfs:comment "Quest di recupero che indirizza il giocatore verso il santuario e ricompensa il completamento con una reliquia recuperata sul posto."@it ;
   rdfs:comment "Recovery quest that directs the player toward the sanctum and rewards completion with a relic recovered on site."@en ;
   sr:questTargetRoom ex:sanctum01 ;
-  sr:questReward ex:sanctumRelic .
+  sr:questReward ex:sanctumRelic ;
+  sr:questTier "side" .
 
 ex:sanctumRelic a sr:Item ;
   rdfs:label "Reliquia del Santuario"@it ;
@@ -318,7 +319,8 @@ ex:endTheCourt a sr:Quest ;
   rdfs:comment "Quest finale: raggiungere la Cripta del Trono e spodestare il Re Morto per ottenere la Reliquia dell'Alba."@it ;
   rdfs:comment "Final quest: reach the Throne Vault and unseat the Dead King to claim the Relic of Dawn."@en ;
   sr:questTargetRoom ex:throneVault01 ;
-  sr:questReward ex:relicOfDawn .
+  sr:questReward ex:relicOfDawn ;
+  sr:questTier "main" .
 
 ex:graveHermit sr:offersQuest ex:endTheCourt .
 
@@ -367,7 +369,8 @@ ex:cullTheSpores a sr:Quest ;
   rdfs:comment "Quest di eliminazione di pericolose spore che infestano un luogo."@it ;
   rdfs:comment "Quest to eliminate dangerous spores that infest a location."@en ;
   sr:questTargetRoom ex:sporeNest02 ;
-  sr:questReward ex:boneBlade .
+  sr:questReward ex:boneBlade ;
+  sr:questTier "side" .
 
 ex:entrance01 sr:connectedTo ex:chapel03 .
 ex:sanctum01 sr:connectedTo ex:boneBridge04 .

@@ -1,0 +1,42 @@
+# Caso rotto: una quest dichiara un ruolo fuori dai valori ammessi ("epic" invece
+# di "main"/"side"), violando lo sh:in del vincolo sr:questTier di sr:QuestShape.
+# Una seconda quest è regolarmente "main" così da non violare anche
+# sr:MainQuestExistsShape: l'unica violazione attesa è il valore illegale.
+@prefix sr:   <http://example.org/semantic-roguelike#> .
+@prefix ex:   <http://example.org/id/> .
+
+ex:testBiome a sr:Biome .
+
+ex:startRoom a sr:Room ;
+  sr:isStartRoom true ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 1 ;
+  sr:floorIndex 1 ;
+  sr:connectedTo ex:weirdTarget ;
+  sr:connectedTo ex:mainTarget .
+
+ex:weirdTarget a sr:Room ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 2 ;
+  sr:floorIndex 1 .
+
+ex:mainTarget a sr:Room ;
+  sr:locatedInBiome ex:testBiome ;
+  sr:dangerLevel 3 ;
+  sr:floorIndex 2 .
+
+ex:weirdReward a sr:Item ;
+  sr:rarity 3 .
+
+ex:mainReward a sr:Item ;
+  sr:rarity 4 .
+
+ex:weirdQuest a sr:Quest ;
+  sr:questTargetRoom ex:weirdTarget ;
+  sr:questReward ex:weirdReward ;
+  sr:questTier "epic" .
+
+ex:properMain a sr:Quest ;
+  sr:questTargetRoom ex:mainTarget ;
+  sr:questReward ex:mainReward ;
+  sr:questTier "main" .
